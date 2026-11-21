@@ -1,0 +1,811 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import Equation from "../../components/Equation.astro";
+---
+
+<BaseLayout
+  title="What Should an Intelligent System Forget? — Shubhojit Mallick"
+  description="A research essay connecting predictive compression, minimum description length, the information bottleneck, and the proposed idea of anticipatory information preservation."
+>
+  <article>
+    <div class="meta">Research · Information Theory · Learning</div>
+    <h1>What Should an Intelligent System Forget?</h1>
+    <p class="lede">
+      A system with limited memory cannot keep everything it sees. The hard
+      part is not compression itself. It is deciding what to throw away before
+      anyone knows which question will be asked later.
+    </p>
+
+    <p>
+      Imagine packing for a journey without knowing where it ends. You can
+      bring the whole house, of course, but then the house has to come along
+      too. You can pack for every imaginable trip, but then you’ll need a
+      wagon. Most of us pack for the journey we think we’re taking.
+      Intelligence has a similar bargain with information. It must make a
+      smaller account of the world, and that account will determine what it
+      can notice, predict, and decide later.
+    </p>
+
+    <p>
+      This is one reason compression has such a tempting connection to
+      intelligence. A model that discovers regularities can describe many
+      observations with fewer bits than a model that treats every observation
+      as unrelated. But a short description is always short relative to some
+      coding scheme and some data. A system can explain yesterday's examples
+      beautifully and still have thrown away the one detail needed for
+      tomorrow's question.
+    </p>
+
+    <p>
+      The grand claim can wait. I’m fishing for a smaller answer: can an
+      intelligent system anticipate the consequences of its own compression?
+      Before the task is known, can it preserve information that might matter
+      later, without trying to keep everything?
+    </p>
+
+    <h2>When prediction becomes a code</h2>
+    <p>
+      Suppose a system observes a sequence
+      <strong>x<sub>1</sub>, …, x<sub>n</sub></strong>. If it has learned
+      useful regularities, it can assign high probability to familiar
+      continuations and low probability to surprising ones. Under an ideal
+      arithmetic code, the number of bits used for the sequence is related to
+      the probabilities the model assigns:
+    </p>
+    <Equation
+      expression={String.raw`L(x_{1:n})=-\sum_{t=1}^{n}\log_2 p(x_t\mid x_{<t})`}
+      label="Ideal predictive code length for a sequence, using the model's probability for each item given its preceding context."
+    />
+    <p class="math-translation">
+      <strong>Translating the math:</strong> Before encoding
+      <strong>x<sub>t</sub></strong>, the model predicts it from the earlier
+      items <strong>x<sub>&lt;t</sub></strong>. A likely item costs fewer bits;
+      an unlikely one costs more. Add those costs and we get the ideal code
+      length in bits. This measures how well the model predicts this sequence
+      under its probability assignments, not how intelligent the model is in
+      every other sense.
+    </p>
+
+    <p>
+      There is an important little bill hiding behind that equation. If the
+      decoder does not already know the model, we must send a description of
+      the model too. Minimum Description Length (MDL) makes that accounting
+      explicit:
+    </p>
+    <Equation
+      expression={String.raw`L_{\mathrm{total}}=L(M)+L(X\mid M)`}
+      label="Minimum Description Length accounts for both the description of a model and the data encoded using that model."
+    />
+    <p class="math-translation">
+      <strong>Translating the math:</strong> <strong>M</strong> is the
+      explanatory model. <strong>L(M)</strong> is the number of bits needed
+      to describe it, and <strong>L(X \mid M)</strong> is the cost of
+      encoding the observations once the decoder has that model. A complicated
+      model may fit the data well but cost a lot to describe. MDL asks whether
+      the improved fit is worth the extra description.
+    </p>
+
+    <p>
+      So predictive compression rewards a model for finding regularities in
+      its data, while MDL also charges it for the model used to find them.
+      Neither one, on its own, says which details will matter for an unknown
+      future task. A model can be an excellent compressor of the training
+      distribution and a poor keeper of evidence for a question outside it.
+    </p>
+
+    <h2>The question arrives after the summary</h2>
+    <p>
+      Let <strong>X</strong> be what the system sees, such as all the patches
+      in a whole-slide image. It compresses them into a representation
+      <strong>R</strong>. Later, a query <strong>Q</strong> arrives, and the
+      system must produce an answer <strong>Y</strong>. The encoder sees
+      <strong>X</strong>, but not the future query. The answerer sees
+      <strong>R</strong> and <strong>Q</strong>.
+    </p>
+
+    <p>
+      If we score answers by log loss, we can compare the best possible
+      prediction from the compressed representation with the best possible
+      prediction from the original input:
+    </p>
+    <Equation
+      expression={String.raw`\Delta(R)=H(Y\mid R,Q)-H(Y\mid X,Q)=I(Y;X\mid R,Q)`}
+      label="Under log loss, the predictive information lost through compression equals the conditional mutual information between the answer and original input, given the retained representation and query."
+    />
+    <p class="math-translation">
+      <strong>Translating the math:</strong>
+      <strong>H(Y \mid R,Q)</strong> is the remaining uncertainty about the
+      answer after seeing the compressed representation and query.
+      <strong>H(Y \mid X,Q)</strong> is the remaining uncertainty if we had
+      kept the full input. Their difference,
+      <strong>Δ(R)</strong>, is the extra predictive uncertainty caused by
+      compression. For log loss, this equals
+      <strong>I(Y;X \mid R,Q)</strong>: answer-relevant information still in
+      <strong>X</strong> that the retained <strong>R</strong> no longer has.
+      This equality assumes the probabilities are evaluated under the true
+      data distribution.
+    </p>
+
+    <h2>What compression cannot recover</h2>
+    <p>
+      There is a simple limit here, and it is worth stating plainly. Suppose
+      two different inputs are compressed to the same representation, but a
+      later query calls for different answers on those inputs:
+    </p>
+    <Equation
+      expression={String.raw`f(x_1)=f(x_2),\qquad Y_q(x_1)\neq Y_q(x_2)`}
+      label="Two inputs collide under the encoder even though the same future query requires different answers."
+    />
+    <p class="math-translation">
+      <strong>Translating the math:</strong> The encoder <strong>f</strong>
+      maps both inputs to the same stored representation. For the same query
+      <strong>q</strong>, however, the correct answers differ. This is
+      exactly the case where the compression has erased a distinction that
+      matters to that query.
+    </p>
+
+    <p>
+      A deterministic decoder that sees only the representation and the
+      query receives identical inputs in both cases. It must therefore
+      produce the same answer for both, and that answer cannot be correct
+      twice. More formally, for every decoder <strong>g</strong>, at least
+      one of the two cases must be wrong:
+    </p>
+    <Equation
+      expression={String.raw`\forall g,\quad g(f(x_1),q)\neq Y_q(x_1)\ \lor\ g(f(x_2),q)\neq Y_q(x_2)`}
+      label="For any deterministic decoder, at least one of two colliding inputs with different query answers must be answered incorrectly."
+    />
+    <p class="math-translation">
+      <strong>Translating the math:</strong> No matter how clever
+      <strong>g</strong> is, it gets the same pair
+      <strong>(f(x),q)</strong> for both inputs. Since the required answers
+      differ, it cannot return both correctly. The claim is about exact,
+      deterministic decoding with no other evidence available; adding
+      external information or retained memory changes what the decoder sees.
+    </p>
+
+    <p>
+      Here is the same argument as a small Lean theorem. It says that a
+      decoder cannot be correct on both inputs at once. The proof follows
+      directly from substituting the encoder collision into the decoder:
+    </p>
+    <pre><code>{`theorem collision_forces_error
+    {X R Q Y : Type}
+    (encode : X → R)
+    (decode : R → Q → Y)
+    (answer : X → Q → Y)
+    (x₁ x₂ : X) (q : Q)
+    (same_representation : encode x₁ = encode x₂)
+    (different_answers : answer x₁ q ≠ answer x₂ q) :
+    ¬ (decode (encode x₁) q = answer x₁ q ∧
+       decode (encode x₂) q = answer x₂ q) := by
+  intro both_correct
+  obtain ⟨correct₁, correct₂⟩ := both_correct
+  apply different_answers
+  calc
+    answer x₁ q = decode (encode x₁) q := correct₁.symm
+    _ = decode (encode x₂) q := by rw [same_representation]
+    _ = answer x₂ q := correct₂`}</code></pre>
+
+    <p>
+      This is a limit theorem, not a new compression algorithm. It does not
+      say that a useful representation must preserve every detail of
+      <strong>X</strong>. It says that if some future query distinguishes
+      inputs that the representation merges, exact answers to that query
+      are impossible from the representation alone. A compact summary plus
+      selected memory can avoid some such collisions, but only if the
+      distinguishing evidence was actually retained and can be retrieved.
+      And if the future query was not anticipated by the memory policy, the
+      theorem gives no way to conjure the lost detail back.
+    </p>
+
+    <p>
+      That gives us a practical meaning for “preserve information.” We do not
+      need to save every pixel or every patch. We need to avoid losing
+      distinctions that would change the answer to questions we care about.
+      If the future query is a biomarker test, a tiny region can matter more
+      than the large, visually dominant tissue pattern. If the query is
+      grading, another distinction may matter instead.
+    </p>
+
+    <h2>A predictive map, not a list of answers</h2>
+    <p>
+      There is a useful connection here to the hippocampal successor
+      representation. It is not a theory of how to compress images, and it
+      does not tell us which future questions a machine should expect. Its
+      relevance is more modest: it represents predictive relationships
+      between states, rather than storing only the value of the current
+      state for one current goal.
+    </p>
+
+    <p>
+      For a finite Markov environment and a fixed policy
+      <strong>π</strong>, let <strong>P<sup>π</sup></strong> be the state
+      transition matrix and <strong>γ</strong> a discount factor between
+      zero and one. The successor representation records expected
+      discounted future occupancy:
+    </p>
+    <Equation
+      expression={String.raw`M^\pi(s,s')=\mathbb{E}_{\pi}\!\left[\sum_{k=0}^{\infty}\gamma^k\mathbf{1}\{s_{t+k}=s'\}\mid s_t=s\right],\qquad M^\pi=(I-\gamma P^\pi)^{-1}`}
+      label="Under a fixed policy, the successor representation gives discounted future state occupancy and, for a finite Markov chain with gamma below one, equals the resolvent of its transition matrix."
+    />
+    <p class="math-translation">
+      <strong>Translating the math:</strong> Starting at state
+      <strong>s</strong> and following policy <strong>π</strong>, count
+      future visits to each state <strong>s′</strong>, with distant visits
+      discounted by <strong>γ</strong>. In a finite Markov chain, those
+      expected counts form the matrix
+      <strong>M<sup>π</sup> = (I − γP<sup>π</sup>)<sup>−1</sup></strong>.
+      This inverse exists when <strong>γ &lt; 1</strong>. The map depends
+      on the policy and transition structure; it is not a catalogue of
+      every possible future.
+    </p>
+
+    <p>
+      If rewards depend on states, the value under that policy can be
+      computed by weighting the predictive map by the reward vector:
+    </p>
+    <Equation
+      expression={String.raw`V^\pi=M^\pi r`}
+      label="For state-based rewards, the policy value vector is the successor representation multiplied by the reward vector."
+    />
+    <p class="math-translation">
+      <strong>Translating the math:</strong> <strong>r</strong> assigns a
+      reward to each state. Multiplying it by the expected future-occupancy
+      map gives the expected discounted value of starting in each state.
+      If the reward changes while the transition structure and policy remain
+      suitable, the values can be recomputed by changing <strong>r</strong>
+      without relearning <strong>M<sup>π</sup></strong>. If the policy or
+      dynamics change substantially, the map may need to be updated too.
+    </p>
+
+    <p>
+      That is the part that interests me for AIP. A representation that
+      preserves reusable relationships may support more than one later
+      question, much as a predictive map can be reweighted for a changed
+      reward. It suggests a hypothesis: under the same storage budget,
+      relational structure may provide more future-task value than features
+      selected only for the current task. That is not established by the
+      neuroscience. It would have to be tested against strong
+      task-specific and multi-task baselines.
+    </p>
+
+    <p>
+      Hippocampal replay adds a second, related idea. Reactivating previous
+      experience may help learning and planning, and computational accounts
+      describe how memory access could be prioritized. For an artificial
+      learner, the analogy is not “replay makes the system intelligent.”
+      It is that selected evidence might be revisited and reinterpreted when
+      a new query arrives. Replay in a brain is not identical to querying an
+      external patch store, and the biological findings do not establish
+      that such a retrieval system will work.
+    </p>
+
+    <p>
+      The uncertainty about future questions has to be represented somehow.
+      Let <strong>T</strong> name a task drawn from a specified distribution
+      <strong>p(T)</strong>. Then the average information loss is:
+    </p>
+    <Equation
+      expression={String.raw`D_{\mathrm{future}}(R)=\mathbb{E}_{T\sim p(T)}\!\left[I(Y_T;X\mid R,T)\right]`}
+      label="Expected task-relevant information lost by the representation, averaged over a specified distribution of future tasks."
+    />
+    <p class="math-translation">
+      <strong>Translating the math:</strong> For each possible task
+      <strong>T</strong>, measure how much answer-relevant information was
+      discarded, then average those losses according to
+      <strong>p(T)</strong>. This is only as meaningful as the task
+      distribution. A system cannot anticipate every imaginable question by
+      writing down an expectation over tasks nobody has specified.
+    </p>
+
+    <h2>Compression has a budget, anticipation has a prior</h2>
+    <p>
+      Now the proposal can be written without pretending that memory is
+      free:
+    </p>
+    <Equation
+      expression={String.raw`\begin{aligned}\min_{p(r\mid x)}\quad & \mathbb{E}_{T\sim p(T)}\!\left[I(Y_T;X\mid R,T)\right] \\ \text{subject to}\quad & \mathbb{E}_{X\sim p(x),\,R\sim p(r\mid X)}\!\left[c(X,R)\right]\leq B.\end{aligned}`}
+      label="Choose a possibly stochastic encoder to minimize expected future-task information loss, subject to an expected representation-cost budget."
+    />
+    <p class="math-translation">
+      <strong>Translating the math:</strong> Choose the encoder
+      <strong>p(r \mid x)</strong>, which turns input <strong>X</strong>
+      into representation <strong>R</strong>, to minimize the information
+      lost on future tasks. The budget limits the average cost
+      <strong>c(X,R)</strong> across inputs and representations, not
+      necessarily every individual example. Cost might mean stored bytes,
+      retained patches, or computation; those are not interchangeable, so
+      an experiment must choose and measure one. If every example must obey
+      a hard limit, the constraint should instead be stated per example.
+    </p>
+
+    <h2>The marginal value of one more detail</h2>
+    <p>
+      A broad objective says what we want from the whole representation. A
+      memory system also needs a local decision: given what it has already
+      kept, is one more patch, feature, or relationship worth its price? Let
+      <strong>W</strong> be a candidate detail and <strong>R</strong> the
+      current representation. Its marginal value can be defined as the
+      reduction in expected future-task information loss:
+    </p>
+    <Equation
+      expression={String.raw`\mathrm{MV}(W\mid R)=D_{\mathrm{future}}(R)-D_{\mathrm{future}}(R,W)=\mathbb{E}_{T\sim p(T)}\!\left[I(Y_T;W\mid R,T)\right],\qquad \mathrm{density}(W\mid R)=\frac{\mathrm{MV}(W\mid R)}{c(W)}`}
+      label="Marginal value of retaining detail W is the expected reduction in task-relevant information loss, optionally divided by its storage or processing cost."
+    />
+    <p class="math-translation">
+      <strong>Translating the math:</strong> Compare the future-task loss
+      before and after adding <strong>W</strong>. Under log loss, that
+      reduction is the information <strong>W</strong> contributes about
+      future answers after accounting for what <strong>R</strong> already
+      contains. Divide by <strong>c(W)</strong> to get a value-per-cost
+      score. This score depends on the task distribution and the current
+      representation; it is not an intrinsic measure of a patch's
+      importance.
+    </p>
+
+    <p>
+      That last qualification is doing real work. A detail can be redundant
+      once a related patch is stored, or valuable only beside another detail.
+      So ranking patches independently by value-per-byte is a useful
+      allocation heuristic, not generally the solution to the global
+      selection problem. And if the task distribution leaves out the question
+      for which <strong>W</strong> matters, its estimated marginal value can
+      be zero even when the detail later turns out to be decisive.
+    </p>
+
+    <p>
+      The phrase “anticipatory information preservation” (AIP) is a name for
+      this proposed objective, not an established theory. It also does not
+      mean that a model predicts the exact future query. The more modest
+      possibility is that it learns regularities in the kinds of questions
+      that tend to follow, and preserves a representation useful across that
+      family.
+    </p>
+
+    <p>
+      But here is the catch: if we already know <strong>p(T)</strong> and
+      train on its labels, this is close to familiar task-aware compression.
+      In fact, the loss above can be rewritten as:
+    </p>
+    <Equation
+      expression={String.raw`I(Y;X\mid R,Q)=I(Y;X\mid Q)-I(Y;R\mid Q)`}
+      label="With the representation generated from X, compression regret equals the query-relevant information available in X minus the information retained in R."
+    />
+    <p class="math-translation">
+      <strong>Translating the math:</strong> Given the query, the original
+      input contains some information about the answer. The representation
+      retains some of it. The difference is what compression lost. Since
+      <strong>I(Y;X \mid Q)</strong> is fixed for the data distribution,
+      minimizing the loss is equivalent to maximizing the information
+      <strong>R</strong> keeps about answers, given the query. This is the
+      same basic tradeoff that makes the Information Bottleneck relevant.
+    </p>
+
+    <p>
+      The Information Bottleneck already asks for a short code of
+      <strong>X</strong> that retains information about a specified target
+      <strong>Y</strong>. With a known family of future tasks, the AIP
+      objective above is a task-distributed version of that familiar
+      compression problem. The equation alone is not a novelty claim.
+    </p>
+
+    <h2>What if the query itself is unknown?</h2>
+    <p>
+      A distribution over future tasks is not a small technicality. It is
+      where the assumption about the future lives. If we give the model the
+      exact list of later tasks, ordinary multi-task learning may be enough.
+      If we say the future could contain any task at all, the safe strategy is
+      to keep everything, which defeats the budget.
+    </p>
+
+    <p>
+      So the difficult case is between those two. The learner has some clues
+      about future tasks, perhaps from related queries, recurring structure,
+      or the costs of earlier mistakes, but not the labels for the exact
+      question that will arrive. It cannot conjure information from nothing.
+      It can only use those clues to preserve features likely to be reusable,
+      and remain honest about the tasks its prior does not cover.
+    </p>
+
+    <blockquote>
+      Under a fixed retention budget, an adaptive learner should reduce not
+      only prediction loss on the task it knows, but also the expected cost
+      of information it discards. When future tasks are uncertain, it should
+      learn which observations and relationships are reusable across
+      plausible tasks, and retain a way to recover evidence when its current
+      representation proves insufficient.
+    </blockquote>
+
+    <p>
+      That is the central hypothesis, not a result. The possible contribution
+      is not another information-theoretic objective with a new name. It
+      would be a tested method that learns what kinds of future tasks are
+      likely from the interaction history, uses that estimate to decide what
+      evidence to keep, and retrieves it when a later query makes it useful.
+      Whether existing work already solves that combination needs a careful
+      literature comparison; the formulation here does not settle priority.
+    </p>
+
+    <h2>Learn the likely questions, then decide what to keep</h2>
+    <p>
+      The two parts belong together. A task prior that is learned from
+      interaction history can guide retention before the exact query arrives.
+      Later, the actual query can guide retrieval. Let <strong>𝓗</strong>
+      denote what the system has learned from previous interactions, and
+      <strong>Q<sub>T</sub></strong> the query associated with future task
+      <strong>T</strong>. One proposed joint objective is:
+    </p>
+    <Equation
+      expression={String.raw`\begin{aligned}\min_{f,m,\rho,g,\theta}\quad & \mathbb{E}_{X,\mathcal{H}}\mathbb{E}_{T\sim p_\theta(T\mid X,\mathcal{H})}\!\left[\ell\!\left(g\!\left(f(X),\rho(m(X,\mathcal{H}),Q_T),Q_T\right),Y_T\right)\right] \\ \text{subject to}\quad & \mathbb{E}\!\left[C_{\mathrm{representation}}+C_{\mathrm{storage}}+C_{\mathrm{retrieval}}\right]\leq B.\end{aligned}`}
+      label="A proposed adaptive-memory objective minimizes future-task prediction loss under a budget, learning a task prior from observations and interaction history while storing and retrieving selected evidence."
+    />
+    <p class="math-translation">
+      <strong>Translating the math:</strong> The encoder
+      <strong>f</strong> makes a compact summary from input
+      <strong>X</strong>. The memory rule <strong>m</strong> chooses
+      evidence to retain using <strong>X</strong> and past interaction
+      history <strong>𝓗</strong>. The learned prior
+      <strong>p<sub>θ</sub>(T \mid X,𝓗)</strong> estimates which future
+      tasks may arise. Once the actual query <strong>Q<sub>T</sub></strong>
+      arrives, <strong>ρ</strong> retrieves evidence from memory, and
+      <strong>g</strong> produces the answer scored by loss
+      <strong>ℓ</strong>. The expected total cost must fit budget
+      <strong>B</strong>. This is a research scaffold: its usefulness
+      depends on how the task prior is learned, how the memory is selected,
+      and whether the cost terms can be measured fairly.
+    </p>
+
+    <p>
+      The prior cannot see the future query itself; if it could, there would
+      be no anticipation problem. It can only learn from signals available
+      before the query: which requests have followed similar observations,
+      what relationships recur across tasks, and where earlier answers
+      failed because useful evidence was missing. A held-out task must be
+      genuinely new to the learner, not merely hidden until evaluation after
+      its labels have already shaped the prior.
+    </p>
+
+    <p>
+      There is room here for relational structure, but it should be tested as
+      a concrete design choice rather than smuggled in as a promise. The
+      memory might retain a feature and its location, or a relationship
+      between regions that makes the feature interpretable. The question is
+      whether those relations improve performance on later, unseen queries
+      at the same total storage and compute cost.
+    </p>
+
+    <p>
+      One possible response is to specify a set of plausible query
+      distributions and protect against the worst one:
+    </p>
+    <Equation
+      expression={String.raw`\min_{p(r\mid x):\,\mathbb{E}_{X\sim p(x),\,R\sim p(r\mid X)}[c(X,R)]\leq B}\ \max_{p\in\mathcal{P}}\ \mathbb{E}_{T\sim p}\!\left[I(Y_T;X\mid R,T)\right]`}
+      label="A robust formulation chooses an encoder under an expected representation-cost budget and minimizes worst-case future-task information loss over a declared family of task distributions."
+    />
+    <p class="math-translation">
+      <strong>Translating the math:</strong> Choose an encoder whose
+      average representation cost fits budget <strong>B</strong>, then
+      judge its information loss against the most damaging task distribution
+      in the family <strong>𝒫</strong>. This can protect against some
+      shifts, but it does not solve arbitrary unknown futures. The choice of
+      <strong>𝒫</strong> is a substantive assumption, not a detail the
+      equation can decide for us.
+    </p>
+
+    <p>
+      We could build <strong>𝒫</strong> from data that is available before
+      the query is revealed. One source is the historical distribution of
+      tasks. A second is a set of task relationships inferred from shared
+      labels or representations. A third is uncertainty over a parameterized
+      task prior, with the uncertainty calibrated on held-out environments.
+      For a finite experiment, these views could become:
+    </p>
+    <Equation
+      expression={String.raw`\mathcal{P}=\left\{p(t):p(t)=\sum_k w_kp_k(t),\;w\in\mathcal{W}\right\}`}
+      label="A possible task-prior family is a mixture of plausible historical distributions, with mixture weights restricted to a calibrated uncertainty region."
+    />
+    <p class="math-translation">
+      <strong>Translating the math:</strong> <strong>p<sub>k</sub></strong>
+      is one plausible task distribution, and <strong>w<sub>k</sub></strong>
+      gives its weight. The allowed weights can come from bootstrap
+      resampling, validation-set counts, or a calibrated Bayesian posterior.
+      This does not make <strong>𝒫</strong> objective or complete. It makes
+      the assumptions visible. Results should be reported not only for the
+      worst member of <strong>𝒫</strong>, but also across each plausible
+      distribution and on tasks deliberately left outside it.
+    </p>
+
+    <p>
+      The practical value of robust optimization depends on that construction.
+      A narrow set of plausible distributions may merely encode the training
+      split. An overly broad set will make most representations look equally
+      incapable and encourage storing everything. The most useful test would
+      vary <strong>𝒫</strong> independently of the learner: provide a broad
+      historical prior, a narrower prior supported by held-out evidence, and
+      a set of plausible shifts such as stain, institution, tissue type, or
+      task relationship.
+    </p>
+
+    <p>
+      And not all information matters because it changes a label. Some
+      distinctions matter because they change what a system should do. If
+      actions have different consequences, a more decision-centered measure
+      compares the best expected utility with the full input to the best
+      expected utility with the compressed one:
+    </p>
+    <Equation
+      expression={String.raw`\Delta_U(R)=\mathbb{E}\!\left[\max_a\mathbb{E}[u(a,Y)\mid X,Q]-\max_a\mathbb{E}[u(a,Y)\mid R,Q]\right]`}
+      label="Expected decision value lost when a decision-maker receives the compressed representation rather than the full input."
+    />
+    <p class="math-translation">
+      <strong>Translating the math:</strong> For each case, compare the
+      highest expected utility available to a decision-maker who sees
+      <strong>X</strong> with the highest expected utility available to one
+      who sees only <strong>R</strong> and the query. Average that gap over
+      cases. The utility function <strong>u</strong> must be justified for
+      the application; mutual information alone cannot tell us which outcomes
+      people ought to value.
+    </p>
+
+    <p>
+      This is a more demanding notion of useful information. A system could
+      preserve enough detail to predict a label while losing the evidence
+      that would change a clinical decision. Or it could retain a rare feature
+      that improves a probability estimate but never changes an action.
+      Which one matters depends on the decision and the people affected by
+      it.
+    </p>
+
+    <h2>When the summary is not enough</h2>
+    <p>
+      There is another possibility. Rather than forcing every useful detail
+      into one fixed vector, a system could keep a compact summary and a small
+      store of recoverable evidence:
+    </p>
+    <Equation
+      expression={String.raw`R=(Z,M),\qquad A=\rho(M,Q),\qquad \widehat{Y}=g(Z,A,Q)`}
+      label="A system can combine a compact representation Z with retained memory M, retrieving query-relevant evidence through rho after query Q arrives."
+    />
+    <p class="math-translation">
+      <strong>Translating the math:</strong> <strong>Z</strong> is the
+      compact summary, <strong>M</strong> is selected evidence kept in
+      memory, and <strong>A = ρ(M,Q)</strong> is the evidence retrieved
+      after query <strong>Q</strong> arrives. The answer rule
+      <strong>g</strong> uses the summary, retrieved evidence, and query.
+      Memory still has a cost, and retrieval can fail; this architecture
+      moves the compression decision rather than making it disappear.
+    </p>
+
+    <p>
+      It is therefore useful to separate its resource costs instead of
+      hiding them in a single “memory” category:
+    </p>
+    <Equation
+      expression={String.raw`C_{\mathrm{total}}=C_{\mathrm{representation}}+C_{\mathrm{storage}}+C_{\mathrm{retrieval}}`}
+      label="Total memory-system cost separates representation compression, evidence storage, and query-time retrieval."
+    />
+    <p class="math-translation">
+      <strong>Translating the math:</strong>
+      <strong>C<sub>representation</sub></strong> is the cost of encoding the
+      summary, <strong>C<sub>storage</sub></strong> is the cost of retaining
+      evidence, and <strong>C<sub>retrieval</sub></strong> is the cost of
+      finding and processing evidence for a query. A stored patch, for
+      example, may be cheap to encode but expensive to index or revisit.
+      Latency, memory bytes, and compute should be reported separately when
+      they cannot be converted to one reliable unit.
+    </p>
+
+    <p>
+      A retrieval model can look successful simply because it has access to
+      many original patches. The comparison should hold a complete budget,
+      not only the size of the compact vector. If the baseline uses
+      <strong>B</strong> bytes of a fixed embedding and the retrieval model
+      uses a <strong>B/2</strong>-byte summary plus <strong>B/2</strong>
+      bytes of selected evidence, the remaining cost must include indexing
+      and retrieval. Otherwise the experiment has changed the information
+      available and the resource budget at the same time.
+    </p>
+
+    <p>
+      For a whole-slide model, <strong>Z</strong> might be the pooled slide
+      embedding while <strong>M</strong> holds selected patch embeddings and
+      their locations. A later query could retrieve a few regions and
+      reassemble the evidence. That may be better than demanding that one
+      vector carry every possible future answer. It may also be worse if the
+      retained patches are biased, the query is out of distribution, or the
+      memory is too small. The comparison has to hold total storage and
+      compute fixed.
+    </p>
+
+    <p>
+      But when should the system go back to memory? Low confidence is one
+      warning, but it is not enough. A model can be confidently wrong
+      precisely because compression removed the clue that would have
+      corrected it. A more direct trigger would estimate whether retrieving
+      some retained evidence is likely to improve the answer enough to pay
+      for the extra computation:
+    </p>
+    <Equation
+      expression={String.raw`A^*(Z,Q)=\arg\max_{A\subseteq M}\left[\widehat{\mathrm{MV}}(A\mid Z,Q)-\lambda c(A)\right],\qquad \text{retrieve if }\widehat{\mathrm{MV}}(A^*\mid Z,Q)>\lambda c(A^*)`}
+      label="Choose the retained evidence with the highest estimated query-specific value after subtracting retrieval cost, and retrieve only when estimated benefit exceeds cost."
+    />
+    <p class="math-translation">
+      <strong>Translating the math:</strong> For the current summary
+      <strong>Z</strong> and query <strong>Q</strong>, consider candidate
+      evidence sets <strong>A</strong> from memory <strong>M</strong>.
+      <strong>MV-hat</strong> estimates how much each set could reduce
+      answer loss, and <strong>c(A)</strong> is its retrieval cost.
+      <strong>λ</strong> converts that cost into the same units as the
+      estimated benefit. Retrieve only when the expected gain is worth the
+      cost. In practice, the estimate must be learned and calibrated on
+      held-out query-outcome pairs; the equation cannot reveal evidence that
+      was never retained.
+    </p>
+
+    <p>
+      This gives “representation insufficiency” a concrete, if still
+      provisional, meaning: the current summary is insufficient for a query
+      when retained evidence is expected to change the answer or decision
+      enough to justify retrieving it. A confidence score can help, but it
+      cannot certify that nothing important was discarded. If the needed
+      detail is absent from both <strong>Z</strong> and <strong>M</strong>,
+      the system has no route back. It should report that limit, not invent
+      the missing evidence.
+    </p>
+
+    <h2>How this connects to Anticipation-Based Learning</h2>
+    <p>
+      I see a family resemblance to
+      <a href="/writing/anticipation-based-learning">Anticipation-Based
+      Learning</a>, but not yet one unified theory. That essay asks whether an
+      agent can anticipate the safety of future trajectories and notice when
+      its model is too uncertain to trust. This one asks whether a learner
+      can anticipate the information its future tasks may need, detect when
+      its representation is insufficient, and retrieve evidence it deliberately
+      kept available.
+    </p>
+
+    <p>
+      The first is about preserving safe options in <em>action space</em>.
+      The second is about preserving useful evidence in <em>representation
+      space</em>. There is a bridge between them: deciding whether to act
+      safely may depend on whether the agent still has the evidence needed to
+      judge its options. Yet a viability check cannot recover a discarded
+      observation, and a retrieval system cannot guarantee that the action
+      chosen from its evidence is safe. Neither problem reduces to the other.
+    </p>
+
+    <p>
+      Their shared question is quieter: what should a system keep available
+      before it knows which future will ask for it? In ABL, the scarce thing
+      is a safe continuation. Here, it is information that might support a
+      later answer or decision. The connection is a research direction, not
+      evidence that a biological analogy or a new objective will work.
+    </p>
+
+    <h2>What would count as evidence?</h2>
+    <p>
+      I would start with a deliberately small experiment. Give a model a
+      current task and a tight representation budget. Then introduce later
+      tasks that share some structure with the first task but were withheld
+      from the encoder's training objective. Compare:
+    </p>
+    <ul>
+      <li>A model that compresses only for the current task.</li>
+      <li>A multi-task or Information Bottleneck baseline trained on known related tasks.</li>
+      <li>A model with a compact representation plus a limited, queryable patch memory.</li>
+      <li>A model that learns a task prior from interaction history and uses it to allocate and retrieve that same limited memory.</li>
+      <li>An oracle upper bound that has access to the original input.</li>
+    </ul>
+
+    <p>
+      Hold total bytes and compute to the same budget. Measure future-task
+      log loss and decision regret, but also adaptation data, representation
+      storage, retrieval cost, and total end-to-end compute. The memory
+      comparison should be matched under
+      <strong>C<sub>total</sub></strong>, not only by a fixed embedding
+      dimension or patch count. A fixed-vector baseline should receive the
+      same storage and retrieval budget as the memory architecture, even if
+      it spends that budget differently.
+    </p>
+
+    <p>
+      To test whether the task prior contributes anything, withhold entire
+      task types or task relationships, not just examples from familiar
+      tasks. Train the prior only on interaction histories available before
+      each query, and compare it with a fixed historical task frequency and
+      with an oracle prior. That separates the value of learning what may be
+      asked from the value of having a memory that can retrieve evidence.
+    </p>
+
+    <p>
+      Then vary the amount of retained evidence and report the performance
+      curve. This shows whether an anticipatory system earns more than
+      merely storing more. It will also expose the cost where retrieval
+      begins to dominate: a model may preserve useful evidence but spend
+      more on indexing, retrieval, or repeated inference than the task gain
+      justifies. Calibrate the result after task shifts and measure how
+      often the system refuses or requests more analysis. If it merely keeps
+      more patches, the storage control will expose that. If it only helps
+      on tasks whose labels were used during training, the multi-task
+      baseline will expose that too.
+    </p>
+
+    <p>
+      A result would be interesting if a system that did not know the exact
+      later query could preserve or recover useful evidence better than
+      strong task-aware compression at the same budget. The most informative
+      failure would be just as useful: it might show that the supposed
+      anticipation came from a convenient task prior, not from a general
+      ability to reason about what information was worth keeping.
+    </p>
+
+    <h2>What should an intelligent system forget?</h2>
+    <p>
+      I do not think the answer is “as little as possible.” A system that
+      keeps every observation has escaped the problem by refusing to solve
+      it. Nor do I think short codes, by themselves, are intelligence. A
+      compact explanation can be elegant and still leave out the one
+      qualification that changes what we ought to do.
+    </p>
+
+    <p>
+      The more useful question is whether a learner can make its forgetting
+      answerable to consequences. It should know what its representation
+      cannot support, what assumptions its compression depends on, and when
+      a later question falls outside those assumptions. Sometimes that may
+      mean keeping a detail. Sometimes it may mean keeping a route back to
+      the detail. And sometimes the honest answer will be that the system
+      cannot recover what it threw away.
+    </p>
+
+    <p>
+      That is the version of “compression is intelligence” I find worth
+      pursuing. Intelligence may require making a compact model of the world.
+      Adaptability may require keeping track of the price that compactness
+      has charged, before the bill arrives.
+    </p>
+
+    <blockquote>
+      Perhaps intelligence is not just the ability to find the shortest
+      description of the world. Perhaps it is also the ability to anticipate
+      what that description will leave out.
+    </blockquote>
+
+    <p>
+      A model learns to forget by discovering what can be left unexplained.
+      An adaptive model may need to learn something more difficult: which
+      explanations it should remain willing to revise, and which details it
+      should leave a way back to.
+    </p>
+
+    <h2>References</h2>
+    <ul>
+      <li>
+        <a href="https://doi.org/10.1016/0005-1098(78)90005-5" target="_blank" rel="noreferrer">Modeling by shortest data description</a>. Rissanen, 1978.
+      </li>
+      <li>
+        <a href="https://arxiv.org/abs/physics/0004057" target="_blank" rel="noreferrer">The Information Bottleneck Method</a>. Tishby, Pereira, and Bialek, 2000.
+      </li>
+      <li>
+        <a href="https://doi.org/10.1038/nn.4650" target="_blank" rel="noreferrer">The Hippocampus as a Predictive Map</a>. Stachenfeld, Botvinick, and Gershman, 2017.
+      </li>
+      <li>
+        <a href="https://doi.org/10.1038/s41593-018-0232-z" target="_blank" rel="noreferrer">Prioritized Memory Access Explains Planning and Hippocampal Replay</a>. Mattar and Daw, 2018.
+      </li>
+      <li>
+        <a href="https://shubhojit.github.io/writing/anticipation-based-learning" target="_blank" rel="noreferrer">Anticipation-Based Learning: Intelligence That Knows Its Limits</a>. Mallick, 2026.
+      </li>
+    </ul>
+
+    <h2>Cite this post</h2>
+    <pre><code>{`@article{mallick2026whatforget,
+  title   = "What Should an Intelligent System Forget?",
+  author  = "Mallick, Shubhojit",
+  journal = "https://shubhojit.github.io",
+  year    = "2026",
+  url     = "https://shubhojit.github.io/writing/what-should-an-intelligent-system-forget"
+}`}</code></pre>
+  </article>
+</BaseLayout>
