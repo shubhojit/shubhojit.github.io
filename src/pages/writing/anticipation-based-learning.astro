@@ -1,7 +1,22 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import Equation from "../../components/Equation.astro";
+import PostMeta from "../../components/PostMeta.astro";
+import RevisionHistory from "../../components/RevisionHistory.astro";
 import katex from "katex";
+
+const publishedDate = "2026-10-22";
+const updatedDate = "2026-11-28";
+const revisions = [
+  {
+    date: "2026-11-28",
+    summary: "Added context-dependent learning as a computational precedent, clarified joint state-context beliefs, refined replay claims, and expanded the experiments and references.",
+  },
+  {
+    date: "2026-11-09",
+    summary: "Expanded the essay's computational formulation and added explanatory diagrams.",
+  },
+];
 
 function inlineMath(expression: string) {
   return katex.renderToString(expression, {
@@ -15,9 +30,15 @@ function inlineMath(expression: string) {
 <BaseLayout
   title="Anticipation-Based Learning: Intelligence That Knows Its Limits — Shubhojit"
   description="A reflective, mathematical research proposal connecting predictive regulation and cognitive maps to viability-aware learning and safer AI planning."
+  publishedDate={publishedDate}
+  updatedDate={updatedDate}
 >
   <article>
-    <div class="meta">Research · AI Safety · Reinforcement Learning</div>
+    <PostMeta
+      tags="Research · AI Safety · Reinforcement Learning"
+      publishedDate={publishedDate}
+      updatedDate={updatedDate}
+    />
     <h1>Anticipation-Based Learning: Intelligence That Knows Its Limits</h1>
     <p class="lede">
       We often understand what a system was missing only after its assumptions
@@ -1252,6 +1273,7 @@ function inlineMath(expression: string) {
   year    = "2026",
   url     = "https://shubhojit.github.io/writing/anticipation-based-learning"
 }`}</code></pre>
+    <RevisionHistory entries={revisions} />
   </article>
 </BaseLayout>
 

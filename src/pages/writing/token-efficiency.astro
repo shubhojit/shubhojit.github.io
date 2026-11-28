@@ -1,13 +1,34 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import Equation from "../../components/Equation.astro";
+import PostMeta from "../../components/PostMeta.astro";
+import RevisionHistory from "../../components/RevisionHistory.astro";
+
+const publishedDate = "2026-09-26";
+const updatedDate = "2026-10-11";
+const revisions = [
+  {
+    date: "2026-10-11",
+    summary: "Improved the equation explanations.",
+  },
+  {
+    date: "2026-10-02",
+    summary: "Added math translations for the equations.",
+  },
+];
 ---
 <BaseLayout
   title="Why Token Efficiency Still Matters — AI Research"
   description="Why token efficiency remains a systems constraint even as models, quantization, and inference hardware improve."
+  publishedDate={publishedDate}
+  updatedDate={updatedDate}
 >
   <article>
-    <div class="meta">AI Systems · Inference · Efficiency</div>
+    <PostMeta
+      tags="AI Systems · Inference · Efficiency"
+      publishedDate={publishedDate}
+      updatedDate={updatedDate}
+    />
     <h1>Why Token Efficiency Still Matters</h1>
     <p class="lede">
       Better hardware and cleverer model compression do not make tokens free.
@@ -290,6 +311,7 @@ import Equation from "../../components/Equation.astro";
         Bradbury, James, et al. <a href="https://jax-ml.github.io/scaling-book/" target="_blank" rel="noreferrer">The Scaling Book</a>. JAX, 2023.
       </li>
     </ol>
+    <RevisionHistory entries={revisions} />
   </article>
 </BaseLayout>
 

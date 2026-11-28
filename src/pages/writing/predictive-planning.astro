@@ -1,14 +1,35 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import Equation from "../../components/Equation.astro";
+import PostMeta from "../../components/PostMeta.astro";
+import RevisionHistory from "../../components/RevisionHistory.astro";
+
+const publishedDate = "2026-10-02";
+const updatedDate = "2026-10-11";
+const revisions = [
+  {
+    date: "2026-10-11",
+    summary: "Refined the equation explanations.",
+  },
+  {
+    date: "2026-10-02",
+    summary: "Clarified the equations and added math translations.",
+  },
+];
 ---
 
 <BaseLayout
   title="Animals Don’t Plan by Enumerating the Future — AI Research"
   description="A human explanation of predictive maps, successor representations, replay, and why long-horizon planning may rely on compressed futures rather than brute-force search."
+  publishedDate={publishedDate}
+  updatedDate={updatedDate}
 >
   <article>
-    <div class="meta">Essay · Planning · Neuroscience</div>
+    <PostMeta
+      tags="Essay · Planning · Neuroscience"
+      publishedDate={publishedDate}
+      updatedDate={updatedDate}
+    />
     <h1>Animals Don’t Plan by Enumerating the Future</h1>
     <p class="lede">
       One evening, I was thinking about a mouse. Not a particularly interesting
@@ -498,6 +519,7 @@ import Equation from "../../components/Equation.astro";
         planning in the hippocampus. <em>Annual Review of Psychology</em>.
       </li>
     </ol>
+    <RevisionHistory entries={revisions} />
   </article>
 </BaseLayout>
 

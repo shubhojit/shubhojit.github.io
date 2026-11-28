@@ -1,0 +1,54 @@
+---
+interface Entry {
+  date: string;
+  summary: string;
+}
+
+interface Props {
+  entries: Entry[];
+}
+
+const { entries } = Astro.props;
+const formatDate = (date: string) =>
+  new Intl.DateTimeFormat("en-US", {
+    dateStyle: "long",
+    timeZone: "UTC",
+  }).format(new Date(`${date}T00:00:00Z`));
+---
+
+{entries.length > 0 && (
+  <section class="revision-history" aria-labelledby="revision-history-heading">
+    <h2 id="revision-history-heading">Revision history</h2>
+    <ul>
+      {entries.map((entry) => (
+        <li>
+          <time datetime={entry.date}>{formatDate(entry.date)}</time>: {entry.summary}
+        </li>
+      ))}
+    </ul>
+  </section>
+)}
+
+<style>
+  .revision-history {
+    margin-top: 40px;
+    padding-top: 20px;
+    border-top: 1px solid var(--line);
+    font-size: 15px;
+  }
+
+  .revision-history h2 {
+    margin: 0 0 10px;
+    font: 500 17px/1.4 "DM Sans", sans-serif;
+    letter-spacing: 0;
+  }
+
+  .revision-history ul {
+    margin: 0;
+  }
+
+  .revision-history time {
+    color: var(--muted);
+    font: 13px/1.5 "DM Sans", sans-serif;
+  }
+</style>

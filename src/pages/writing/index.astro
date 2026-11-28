@@ -1,44 +1,57 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
+const formatDate = (date: string) =>
+  new Intl.DateTimeFormat("en-US", {
+    dateStyle: "long",
+    timeZone: "UTC",
+  }).format(new Date(`${date}T00:00:00Z`));
+
 const posts = [
   {
     title: "What Should an Intelligent System Forget?",
+    publishedDate: "2026-11-21",
     tags: ["Research", "Information Theory", "Representation Learning"],
     description: "A research essay on predictive compression, future-task information loss, and whether a learner can anticipate the consequences of what it forgets.",
     href: "/writing/what-should-an-intelligent-system-forget"
   },
   {
     title: "Anticipation-Based Learning: Intelligence That Knows Its Limits",
+    publishedDate: "2026-10-22",
     tags: ["Research", "AI Safety", "Reinforcement Learning"],
     description: "A mathematical research proposal for learning predictive representations of viability, uncertainty, and safer behavior under distribution shift.",
     href: "/writing/anticipation-based-learning"
   },
   {
     title: "The Reward We Teach, and the Good We Want",
+    publishedDate: "2026-10-18",
     tags: ["Essay", "Alignment", "RLHF"],
     description: "A warm reflection on reward hacking, reward models, and why optimization can become very good at exploiting the gap between a proxy and the true objective.",
     href: "/writing/the-reward-we-teach-and-the-good-we-want"
   },
   {
     title: "What the FFT Reveals About Gradient Exclusion",
+    publishedDate: "2026-10-11",
     tags: ["Computer Vision", "Fourier Analysis", "Optimization"],
     description: "A Fourier-domain interpretation of gradient exclusion in spatially adaptive reflection refinement—and why it does not directly define a frequency-based tile router.",
     href: "/writing/fft-gradient-exclusion"
   },
   {
     title: "Animals Don’t Plan by Enumerating the Future",
+    publishedDate: "2026-10-02",
     tags: ["Essay", "Planning", "Neuroscience"],
     description: "A look at predictive maps, successor representations, replay, and why long-horizon planning may rely on compressed futures instead of brute-force search.",
     href: "/writing/predictive-planning"
   },
   {
     title: "Why Token Efficiency Still Matters",
+    publishedDate: "2026-09-26",
     tags: ["AI Systems", "Inference", "Efficiency"],
     description: "A working argument for why efficient reasoning remains important even as inference compute becomes abundant.",
     href: "/writing/token-efficiency"
   },
   {
     title: "Cache-Aware Dynamic Outlier Offloading (CADO): Precision on a Budget",
+    publishedDate: "2026-09-26",
     tags: ["AI Systems", "Quantization", "Inference"],
     description: "A research hypothesis on activation-aware precision routing under a fast-memory budget.",
     href: "/writing/precision-on-a-budget"
@@ -53,7 +66,9 @@ const posts = [
   </section>
   {posts.map(post => (
     <div class="card" style="margin-bottom: 32px;">
-      <div class="meta">{post.tags.join(" · ")}</div>
+      <div class="meta">
+        {post.tags.join(" · ")} · Published <time datetime={post.publishedDate}>{formatDate(post.publishedDate)}</time>
+      </div>
       <h2 style="margin-top:0;"><a href={post.href}>{post.title}</a></h2>
       <p>{post.description}</p>
     </div>

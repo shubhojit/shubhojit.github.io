@@ -1,8 +1,11 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
+import PostMeta from "../../components/PostMeta.astro";
 import katex from "katex";
 import { createMarkdownProcessor } from "@astrojs/markdown-remark";
 import essayMarkdown from "../../content/writing/reward-overoptimization.md?raw";
+
+const publishedDate = "2026-10-18";
 
 const translationOverrides: Record<number, string> = {
   2: "ϕ denotes the learned reward model's parameters; rϕ is the score that model assigns to a prompt-response pair.",
@@ -169,9 +172,13 @@ const { code: contentHtml } = await markdownProcessor.render(markdownWithMath);
 <BaseLayout
   title="The Reward We Teach, and the Good We Want: AI Research"
   description="A research essay on reward hacking, reward models, optimization, and whether the onset of reward overoptimization can be predicted."
+  publishedDate={publishedDate}
 >
   <article>
-    <div class="meta">Essay · Alignment · Reward modeling</div>
+    <PostMeta
+      tags="Essay · Alignment · Reward modeling"
+      publishedDate={publishedDate}
+    />
     <div set:html={contentHtml} />
   </article>
 </BaseLayout>

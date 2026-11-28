@@ -1,13 +1,27 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import Equation from "../../components/Equation.astro";
+import PostMeta from "../../components/PostMeta.astro";
+import RevisionHistory from "../../components/RevisionHistory.astro";
+
+const publishedDate = "2026-10-11";
+const revisions = [
+  {
+    date: "2026-10-11",
+    summary: "Refined the equation explanations and made the prose more conversational.",
+  },
+];
 ---
 <BaseLayout
   title="What the FFT Reveals About Gradient Exclusion — AI Research"
   description="A Fourier-domain interpretation of gradient exclusion in spatially adaptive reflection refinement, and why it does not directly define an FFT-based tile router."
+  publishedDate={publishedDate}
 >
   <article>
-    <div class="meta">Computer Vision · Fourier Analysis · Optimization</div>
+    <PostMeta
+      tags="Computer Vision · Fourier Analysis · Optimization"
+      publishedDate={publishedDate}
+    />
     <h1>What the FFT Reveals About Gradient Exclusion</h1>
     <p class="lede">
       <em>Can the frequency domain tell us where an image needs refinement?</em>
@@ -269,5 +283,6 @@ import Equation from "../../components/Equation.astro";
   year    = "2026",
   url     = "https://shubhojit.github.io/writing/fft-gradient-exclusion"
 }`}</code></pre>
+    <RevisionHistory entries={revisions} />
   </article>
 </BaseLayout>
