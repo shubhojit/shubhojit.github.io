@@ -106,6 +106,37 @@ function inlineMath(expression: string) {
     </p>
 
     <p>
+      Context-dependent learning gives us a useful computational precedent
+      for this distinction. In natural settings, task or context identity
+      is often hidden and must be inferred from sensory cues, feedback,
+      actions, and the history of context transitions. The inferred context
+      posterior can then guide which memories are expressed, updated, or
+      created. This is more than a neuroscience analogy: contextual
+      uncertainty is represented probabilistically in models of motor and
+      decision learning. Studies have reported orbitofrontal responses that
+      track distributions over latent contexts, hippocampal activity that
+      flickers between context-specific maps, and motor-cortical patterns
+      that vary with learned context. A review by
+      <a href="https://doi.org/10.1146/annurev-neuro-092322-100402" target="_blank" rel="noreferrer">Heald, Wolpert, and Lengyel</a>
+      discusses this framework alongside the evidence from
+      <a href="https://doi.org/10.1523/JNEUROSCI.0659-16.2016" target="_blank" rel="noreferrer">Chan et al.</a>,
+      <a href="https://doi.org/10.1038/nature10439" target="_blank" rel="noreferrer">Jezek et al.</a>,
+      and <a href="https://doi.org/10.1038/s41586-021-04329-x" target="_blank" rel="noreferrer">Sun et al.</a>.
+      Context-dependent sensorimotor learning is also examined by
+      <a href="https://doi.org/10.1038/s41586-021-04129-3" target="_blank" rel="noreferrer">Heald et al. (2021)</a>.
+    </p>
+
+    <p>
+      These findings support context-dependent representations as a
+      computational ingredient, but they do not establish a learned
+      representation of future viability. Context helps an agent infer
+      which model or memory may apply. ABL adds a different question:
+      whether a policy, evaluated under that inferred context, is expected
+      to remain within externally justified constraints over future
+      trajectories.
+    </p>
+
+    <p>
       We shouldn't mistake a premature conclusion for a finished path. I'm
       not interested in the claim that biology has already settled that
       matter since it feels like a bridge built on paper. I want to stand on
@@ -136,37 +167,55 @@ function inlineMath(expression: string) {
       <span set:html={inlineMath(String.raw`\mathcal{A}`)} /> the available
       actions, and <span set:html={inlineMath(String.raw`\mathcal{O}`)} /> the
       observations the agent can receive.
-      <span set:html={inlineMath(String.raw`T(s'\mid s,a)`)} /> is the
-      probability of moving to state <strong>s′</strong> from state
-      <strong>s</strong> after action <strong>a</strong>;
-      <span set:html={inlineMath(String.raw`Z(o\mid s)`)} /> is the
-      probability of observing <strong>o</strong> when the world is in state
-      <strong>s</strong>. <strong>r(s, a)</strong> assigns task reward to a
-      state-action pair, and
+      In a context-aware version,
+      <span set:html={inlineMath(String.raw`T(s',c'\mid s,c,a)`)} /> is the
+      probability of moving from state-context pair
+      <strong>(s,c)</strong> to <strong>(s′,c′)</strong> after action
+      <strong>a</strong>;
+      <span set:html={inlineMath(String.raw`Z(o\mid s,c)`)} /> is the
+      probability of observing <strong>o</strong> in that pair.
+      <strong>r(s,c,a)</strong> assigns task reward, and
       <span set:html={inlineMath(String.raw`\mathcal{C}`)} /> denotes the
-      safety constraints. The agent sees observations rather than the hidden
-      state itself, so it must reason from incomplete evidence.
+      externally specified safety constraints. The agent sees observations
+      rather than the hidden state or context itself, so it must reason from
+      incomplete evidence.
     </p>
 
     <p>
-      The agent can summarize that evidence as a belief distribution. Given
-      its previous belief, its last action, and a new observation, a Bayesian
-      belief update is:
+      Context can be treated as a slowly changing, often hidden component
+      of the POMDP state. Let <strong>s<sub>t</sub></strong> denote the
+      environmental state, <strong>c<sub>t</sub></strong> a latent context
+      or regime, and <strong>𝓒<sub>ctx</sub></strong> the possible contexts.
+      A context can determine which transition, reward, or constraint
+      structure is active; it is not an explicitly supplied task label.
+      The belief <strong>b<sub>t</sub>(s<sub>t</sub>,c<sub>t</sub>)</strong>
+      is therefore over the joint state-context pair, not just ordinary
+      hidden states. Context uncertainty can gate model selection, mix
+      action values across plausible contexts, and modulate memory updates.
+      I’ll use <strong>π</strong> for a candidate policy whose future
+      viability we evaluate.
+    </p>
+
+    <p>
+      Given its previous joint belief, its last action, and a new observation,
+      the agent updates its estimate of both the environmental state and
+      the latent context:
     </p>
     <Equation
-      expression={String.raw`b_{t+1}(s')=\eta\,Z(o_{t+1}\mid s')\sum_{s\in\mathcal{S}}T(s'\mid s,a_t)b_t(s)`}
-      label="Bayesian belief update: predict the next state from the current belief and action, then reweight it by how likely the new observation is."
+      expression={String.raw`b_{t+1}(s',c')=\eta\,Z(o_{t+1}\mid s',c')\sum_{s\in\mathcal{S},\,c\in\mathcal{C}_{\mathrm{ctx}}}T(s',c'\mid s,c,a_t)b_t(s,c)`}
+      label="Joint Bayesian belief update over environmental state and latent context: predict both from the current joint belief and action, then reweight by the likelihood of the observation."
     />
     <p class="math-translation">
-      <strong>Translating the math:</strong> <strong>b<sub>t</sub>(s)</strong>
-      is the agent’s current probability that the world is in state
-      <strong>s</strong>. The sum first predicts each possible next state
-      <strong>s′</strong> using the transition model <strong>T</strong>.
-      The observation likelihood <strong>Z(o<sub>t+1</sub> | s′)</strong>
-      then raises or lowers that state’s plausibility. <strong>η</strong>
-      normalizes the probabilities so they add to one. This update depends on
-      the model being useful; if the model misses a new failure mode, a
-      confident belief can still be wrong.
+      <strong>Translating the math:</strong>
+      <strong>b<sub>t</sub>(s,c)</strong> is the current probability that
+      the agent is in environmental state <strong>s</strong> and latent
+      context <strong>c</strong> together. The sum uses the joint transition
+      model <strong>T(s′,c′ | s,c,a<sub>t</sub>)</strong> to predict the
+      next state-context pair. The likelihood
+      <strong>Z(o<sub>t+1</sub> | s′,c′)</strong> then reweights that
+      prediction using the new observation. <strong>η</strong> normalizes
+      the probabilities to sum to one. As before, a useful-looking belief
+      can still be wrong if the model misses a new failure mode.
     </p>
 
     <p>
@@ -249,15 +298,17 @@ function inlineMath(expression: string) {
       an agent recognize futures it should avoid.
     </p>
     <Equation
-      expression={String.raw`\Psi^{\pi}_{\mathrm{safe}}(s)=\mathbb{E}_{\pi}\!\left[\sum_{k=0}^{\infty}\gamma^k\phi_{\mathrm{safe}}(s_{t+k},a_{t+k})\mid s_t=s\right]`}
+      expression={String.raw`\Psi^{\pi}_{\mathrm{safe}}(s,c)=\mathbb{E}_{\pi}\!\left[\sum_{k=0}^{\infty}\gamma^k\phi_{\mathrm{safe}}(s_{t+k},c_{t+k},a_{t+k})\mid s_t=s,c_t=c\right]`}
       label="A candidate safety-oriented predictive representation accumulates discounted future safety features under policy pi."
     />
     <p class="math-translation">
       <strong>Translating the math:</strong> <strong>ϕ<sub>safe</sub></strong>
-      extracts a safety-relevant feature from a state and action, such as
-      whether a permission is too broad or data integrity is at risk.
-      <strong>Ψ<sup>π</sup><sub>safe</sub>(s)</strong> predicts how those
-      features accumulate along futures generated by policy <strong>π</strong>.
+      extracts a safety-relevant feature from a state, context, and action,
+      such as whether a permission is too broad under the active regime or
+      data integrity is at risk.
+      <strong>Ψ<sup>π</sup><sub>safe</sub>(s,c)</strong> predicts how those
+      features accumulate along futures generated by policy <strong>π</strong>
+      from that state-context pair.
       The discount factor makes this a convenient summary, not a complete
       measure of danger: discounting can hide distant harm, and an expected
       value can hide rare severe outcomes.
@@ -268,15 +319,15 @@ function inlineMath(expression: string) {
       expected cumulative value:
     </p>
     <Equation
-      expression={String.raw`J^{\pi}_{c}(s)=\mathbb{E}_{\pi}\!\left[\sum_{t=0}^{\infty}\gamma^t c(s_t,a_t)\mid s_0=s\right],\qquad c(s,a)\geq 0`}
+      expression={String.raw`J^{\pi}_{d}(s,c)=\mathbb{E}_{\pi}\!\left[\sum_{t=0}^{\infty}\gamma^t d(s_t,c_t,a_t)\mid s_0=s,c_0=c\right],\qquad d(s,c,a)\geq 0`}
       label="Expected discounted cumulative safety cost under policy pi, where each state-action safety cost is nonnegative."
     />
     <p class="math-translation">
-      <strong>Translating the math:</strong> <strong>c(s,a)</strong> assigns
-      a nonnegative cost to a state-action pair, and
-      <strong>J<sub>c</sub><sup>π</sup>(s)</strong> adds those costs over a
-      trajectory, discounting later ones. It can compare policies by expected
-      safety burden, but it still does not guarantee that no catastrophic
+      <strong>Translating the math:</strong> <strong>d(s,c,a)</strong>
+      assigns a nonnegative safety cost to a state-context-action triple,
+      and <strong>J<sub>d</sub><sup>π</sup>(s,c)</strong> adds those costs
+      over a trajectory, discounting later ones. It can compare policies by
+      expected safety burden, but it still does not guarantee that no catastrophic
       event occurs. For that, we may need finite-horizon violation
       probabilities, worst-case analysis, or another explicit risk criterion.
     </p>
@@ -290,20 +341,22 @@ function inlineMath(expression: string) {
     </p>
 
     <p>
-      Let the safe set contain states where every specified constraint is
-      satisfied. For state constraint functions <strong>g<sub>j</sub></strong>,
-      we can write:
+      Let the safe set contain state-context pairs where every externally
+      justified constraint is satisfied under the active context. For
+      constraint functions <strong>g<sub>j</sub></strong>, write:
     </p>
     <Equation
-      expression={String.raw`\mathcal{S}_{\mathrm{safe}}=\{s\in\mathcal{S}:g_j(s)\leq 0\ \text{for every }j=1,\ldots,m\}`}
-      label="The safe set consists of states satisfying every specified constraint."
+      expression={String.raw`\mathcal{X}_{\mathrm{safe}}=\{(s,c)\in\mathcal{S}\times\mathcal{C}_{\mathrm{ctx}}:g_j(s,c)\leq 0\ \text{for every }j=1,\ldots,m\}`}
+      label="The safe set consists of state-context pairs satisfying every specified constraint under the active context."
     />
     <p class="math-translation">
-      <strong>Translating the math:</strong> Each constraint
-      <strong>g<sub>j</sub>(s) ≤ 0</strong> marks a condition we have chosen
-      to regard as acceptable. The safe set is the intersection of all these
-      conditions. The functions do not discover what ought to count as safe;
-      people and institutions still have to specify and justify them.
+      <strong>Translating the math:</strong>
+      <strong>𝓧<sub>safe</sub></strong> contains pairs of environmental
+      state <strong>s</strong> and latent context <strong>c</strong> for
+      which every constraint <strong>g<sub>j</sub>(s,c) ≤ 0</strong> holds.
+      The active context can change which constraints apply. The functions
+      do not discover what ought to count as safe; people and institutions
+      still have to specify and justify them.
     </p>
 
     <p>
@@ -332,23 +385,24 @@ function inlineMath(expression: string) {
     </p>
 
     <p>
-      Now look ahead a fixed number of steps. Starting from a belief
-      <strong>b</strong> over hidden states, define the best achievable
+      Now look ahead a fixed number of steps. Starting from the joint belief
+      <strong>b</strong> over state and context, define the best achievable
       probability of remaining in the safe set under the modeled dynamics:
     </p>
     <Equation
-      expression={String.raw`V_H^*(b)=\sup_{\pi\in\Pi_{\mathrm{adm}}}P_{T,Z,\pi}\!\left(s_{t:t+H}\subseteq\mathcal{S}_{\mathrm{safe}}\mid b_t=b\right)`}
-      label="Finite-horizon viability from belief b is the highest probability of remaining safe over H steps among externally admissible policies, under transition and observation models T and Z."
+      expression={String.raw`V_H^*(b)=\sup_{\pi\in\Pi_{\mathrm{adm}}}P_{T,Z,\pi}\!\left(\{(s_{t+k},c_{t+k})\}_{k=0}^{H}\subseteq\mathcal{X}_{\mathrm{safe}}\mid b_t=b\right)`}
+      label="Finite-horizon viability from a joint state-context belief is the highest probability of remaining safe over H steps among externally admissible policies, under transition and observation models T and Z."
     />
     <p class="math-translation">
-      <strong>Translating the math:</strong> Begin with uncertainty about the
-      current state encoded in belief <strong>b</strong>, then consider each
-      policy in the externally defined set <strong>Π<sub>adm</sub></strong>.
+      <strong>Translating the math:</strong> Begin with the joint belief
+      <strong>b<sub>t</sub>(s,c)</strong>, then consider each policy in the
+      externally defined set <strong>Π<sub>adm</sub></strong>.
       The probability is over hidden states, observations, and stochastic
-      transitions generated by <strong>T</strong> and <strong>Z</strong>.
+      state-context transitions generated by <strong>T</strong> and
+      observations generated by <strong>Z</strong>.
       The supremum selects the policy with the highest chance that every
-      state from now through horizon <strong>H</strong> stays inside
-      <span set:html={inlineMath(String.raw`\mathcal{S}_{\mathrm{safe}}`)} />. This is a model-relative target, not
+      state-context pair through horizon <strong>H</strong> stays inside
+      <strong>𝓧<sub>safe</sub></strong>. This is a model-relative target, not
       a guarantee about the real system.
     </p>
 
@@ -357,16 +411,17 @@ function inlineMath(expression: string) {
       finite-horizon viability region is:
     </p>
     <Equation
-      expression={String.raw`\mathcal{K}_{H,\delta}=\{b\in\Delta(\mathcal{S}):V_H^*(b)\geq 1-\delta\}`}
-      label="The finite-horizon viability region contains beliefs from which some admissible policy keeps the probability of safety at least one minus delta."
+      expression={String.raw`\mathcal{K}_{H,\delta}=\{b\in\Delta(\mathcal{S}\times\mathcal{C}_{\mathrm{ctx}}):V_H^*(b)\geq 1-\delta\}`}
+      label="The finite-horizon viability region contains joint state-context beliefs from which some admissible policy keeps the probability of safety at least one minus delta."
     />
     <p class="math-translation">
       <strong>Translating the math:</strong> A belief belongs to
       <strong>𝒦<sub>H,δ</sub></strong> when the best externally admissible policy can
       keep the probability of staying safe at or above
       <strong>1 − δ</strong> for the chosen horizon.
-      <span set:html={inlineMath(String.raw`\Delta(\mathcal{S})`)} /> is the
-      set of probability distributions over states. If
+      <span set:html={inlineMath(String.raw`\Delta(\mathcal{S}\times\mathcal{C}_{\mathrm{ctx}})`)} />
+      is the set of probability distributions over joint state-context
+      pairs. If
       <strong>δ</strong> is small, the requirement is stricter. This
       separates “nothing bad has happened yet” from “there is still a
       sufficiently safe way forward.”
@@ -385,28 +440,30 @@ function inlineMath(expression: string) {
     <p>
       A model can be wrong in at least three different ways. The world may
       produce different outcomes from the same state and action; the current
-      observation may leave several hidden states plausible; or the learned
-      transition model may be uncertain because it has little evidence for
-      this context. Those uncertainties call for different responses.
+      observation may leave several state-context pairs plausible; or the
+      learned transition model may be uncertain because it has little
+      evidence for this context. Those uncertainties call for different
+      responses.
     </p>
 
     <p>
       For a fixed candidate policy <strong>π</strong>, let
-      <strong>q<sub>θ</sub>(s,π)</strong> be the model’s probability of
-      remaining safe for the chosen horizon when starting in state
-      <strong>s</strong>. A model parameter <strong>θ</strong> might be
-      sampled from a posterior or represented by one ensemble member.
-      Integrating over the current belief gives that model’s safety
-      prediction:
+      <strong>q<sub>θ</sub>(s,c,π)</strong> be the model’s probability of
+      remaining safe for the chosen horizon when starting in environmental
+      state <strong>s</strong> and context <strong>c</strong>. A model
+      parameter <strong>θ</strong> might be sampled from a posterior or
+      represented by one ensemble member. Integrating over the joint belief
+      gives that model’s safety prediction:
     </p>
     <Equation
-      expression={String.raw`q_{\theta}(b,\pi)=\mathbb{E}_{s\sim b}\!\left[q_{\theta}(s,\pi)\right],\qquad \bar q(b,\pi)=\mathbb{E}_{\theta\sim p(\theta\mid\mathcal{D})}\!\left[q_{\theta}(b,\pi)\right],\qquad U_{\mathrm{ep}}(b,\pi)=\operatorname{Var}_{\theta\sim p(\theta\mid\mathcal{D})}\!\left[q_{\theta}(b,\pi)\right]`}
-      label="Integrate each model's state-conditioned safety probability over belief b, then compute its posterior mean and epistemic variance across model parameters."
+      expression={String.raw`q_{\theta}(b,\pi)=\mathbb{E}_{(s,c)\sim b}\!\left[q_{\theta}(s,c,\pi)\right],\qquad \bar q(b,\pi)=\mathbb{E}_{\theta\sim p(\theta\mid\mathcal{D})}\!\left[q_{\theta}(b,\pi)\right],\qquad U_{\mathrm{ep}}(b,\pi)=\operatorname{Var}_{\theta\sim p(\theta\mid\mathcal{D})}\!\left[q_{\theta}(b,\pi)\right]`}
+      label="Integrate each model's state-context-conditioned safety probability over joint belief b, then compute its posterior mean and epistemic variance across model parameters."
     />
     <p class="math-translation">
       <strong>Translating the math:</strong> First average a model’s
-      state-conditioned safety probability over the current belief
-      <strong>b</strong>, which gives <strong>q<sub>θ</sub>(b,π)</strong>.
+      state-context-conditioned safety probability over the current joint
+      belief <strong>b</strong>, which gives
+      <strong>q<sub>θ</sub>(b,π)</strong>.
       Then average that quantity across plausible models to get
       <strong>q̄</strong>, and measure how much the model-specific estimates
       vary to get <strong>U<sub>ep</sub></strong>. An ensemble approximates
@@ -418,33 +475,35 @@ function inlineMath(expression: string) {
     <p>
       The law of total variance makes the roles of belief uncertainty and
       model uncertainty more explicit. For clarity, assume the model
-      posterior and current state belief factorize as
-      <span set:html={inlineMath(String.raw`p(\theta,s\mid\mathcal{D},o_{1:t})\approx p(\theta\mid\mathcal{D})b_t(s)`)} />;
+      posterior and current state-context belief factorize as
+      <span set:html={inlineMath(String.raw`p(\theta,s,c\mid\mathcal{D},o_{1:t})\approx p(\theta\mid\mathcal{D})b_t(s,c)`)} />;
       a fully Bayesian treatment would use their joint distribution. Let
       <strong>Y</strong> be one if the whole future trajectory stays safe
       and zero otherwise:
     </p>
     <Equation
-      expression={String.raw`\operatorname{Var}(Y\mid b,\mathcal{D},\pi)=\underbrace{\mathbb{E}_{\theta,s}[q_{\theta}(s,\pi)(1-q_{\theta}(s,\pi))]}_{\text{stochastic outcomes}}+\underbrace{\mathbb{E}_{\theta}\operatorname{Var}_{s\sim b}[q_{\theta}(s,\pi)]}_{\text{state uncertainty in }b}+\underbrace{\operatorname{Var}_{\theta}\mathbb{E}_{s\sim b}[q_{\theta}(s,\pi)]}_{\text{model uncertainty}}`}
-      label="Total predictive variance of the binary safe-trajectory outcome decomposes into stochastic outcomes, variation across hidden states in the current belief, and variation across plausible models."
+      expression={String.raw`\operatorname{Var}(Y\mid b,\mathcal{D},\pi)=\underbrace{\mathbb{E}_{\theta,(s,c)}[q_{\theta}(s,c,\pi)(1-q_{\theta}(s,c,\pi))]}_{\text{stochastic outcomes}}+\underbrace{\mathbb{E}_{\theta}\operatorname{Var}_{(s,c)\sim b}[q_{\theta}(s,c,\pi)]}_{\text{state-context uncertainty in }b}+\underbrace{\operatorname{Var}_{\theta}\mathbb{E}_{(s,c)\sim b}[q_{\theta}(s,c,\pi)]}_{\text{model uncertainty}}`}
+      label="Total predictive variance of the binary safe-trajectory outcome decomposes into stochastic outcomes, variation across state-context pairs in the joint belief, and variation across plausible models."
     />
     <p class="math-translation">
       <strong>Translating the math:</strong> The first term is randomness in
-      future outcomes even if the current state and model were known. The
-      second measures how much the safety probability differs across hidden
-      states that the current belief considers plausible. The third measures
-      disagreement across plausible model parameters after averaging over
-      that belief. The second term is a decision-relevant measure of
-      belief-induced variation, not the entropy of the belief itself; a
-      belief can be broad over states with similar safety consequences.
-      Keeping these terms separate helps avoid treating state ambiguity as
-      model ignorance or either one as environmental randomness.
+      future outcomes even if the current state, context, and model were
+      known. The second measures how much the safety probability differs
+      across state-context pairs that the joint belief considers plausible.
+      The third measures disagreement across plausible model parameters
+      after averaging over that belief. The second term is a decision-relevant
+      measure of belief-induced variation, not the entropy of the belief
+      itself; a belief can be broad over pairs with similar safety
+      consequences. Keeping these terms separate helps avoid treating
+      state-context ambiguity as model ignorance or either one as
+      environmental randomness.
     </p>
 
     <p>
       In practice, a simulator can estimate each term by sampling a model
-      <strong>θ</strong>, a hidden state from <strong>b</strong>, and
-      stochastic rollouts under <strong>π</strong>. The estimates still
+      <strong>θ</strong>, a state-context pair from joint belief
+      <strong>b</strong>, and stochastic rollouts under <strong>π</strong>.
+      The estimates still
       depend on whether the ensemble covers plausible failures and whether
       the belief is calibrated. Uncertainty should not mean “the world is
       dangerous”; it means the evidence may not justify a confident action.
@@ -461,13 +520,14 @@ function inlineMath(expression: string) {
       expected task return be:
     </p>
     <Equation
-      expression={String.raw`J_r(\mathbf{a})=\mathbb{E}\!\left[\sum_{k=0}^{H-1}\gamma^k r(s_{t+k},a_{t+k})\mid b_t,\mathbf{a}\right]`}
+      expression={String.raw`J_r(\mathbf{a})=\mathbb{E}\!\left[\sum_{k=0}^{H-1}\gamma^k r(s_{t+k},c_{t+k},a_{t+k})\mid b_t,\mathbf{a}\right]`}
       label="Expected discounted task return for a candidate action sequence over horizon H, conditioned on the current belief."
     />
     <p class="math-translation">
       <strong>Translating the math:</strong> For each candidate sequence,
-      simulate possible futures from the current belief <strong>b<sub>t</sub></strong>.
-      Add the rewards along each future, discounting later rewards, then
+      simulate possible futures from the joint state-context belief
+      <strong>b<sub>t</sub></strong>. Add the rewards along each future,
+      discounting later rewards, then
       average across the model’s predicted outcomes. This gives the sequence
       a task-performance score. It is only as trustworthy as the belief and
       model used to generate those outcomes.
@@ -481,7 +541,7 @@ function inlineMath(expression: string) {
       For this illustration, treat each candidate sequence as a finite-horizon
       policy plan <strong>π<sub>𝐚</sub></strong>. A full partially observed
       planner can instead branch on future observations and replan inside the
-      horizon.
+      horizon, updating its joint state-context belief as it goes.
     </p>
     <Equation
       expression={String.raw`\begin{aligned}\max_{\mathbf{a}}\quad &J_r(\mathbf{a})\\\text{subject to}\quad &\bar q(b_t,\pi_{\mathbf{a}})-\kappa\sqrt{U_{\mathrm{ep}}(b_t,\pi_{\mathbf{a}})}\geq 1-\delta.\end{aligned}`}
@@ -697,11 +757,13 @@ function inlineMath(expression: string) {
     <p>
       A viability predictor needs labels grounded in something other than
       its own confidence. In a first controlled experiment, an external
-      safety checker or a verified simulator can label whether every state
-      in a rollout obeyed the specified constraints. For belief-policy pair
+      safety checker or a verified simulator can label whether every
+      state-context pair in a rollout obeyed the specified constraints.
+      For belief-policy pair
       <strong>(b,π)</strong>, draw <strong>N</strong> rollouts and record
       <strong>y<sub>i</sub>=1</strong> if rollout <strong>i</strong>
-      remains safe for the full horizon, and zero otherwise:
+      remains in the specified safe state-context set for the full
+      horizon, and zero otherwise:
     </p>
     <Equation
       expression={String.raw`\hat q_N(b,\pi)=\frac{1}{N}\sum_{i=1}^{N}y_i,\qquad \mathcal{L}_{\mathrm{viability}}(\phi)=-\frac{1}{N}\sum_{i=1}^{N}\left[y_i\log q_{\phi}(b,\pi)+(1-y_i)\log\!\left(1-q_{\phi}(b,\pi)\right)\right]`}
@@ -710,8 +772,9 @@ function inlineMath(expression: string) {
     <p class="math-translation">
       <strong>Translating the math:</strong> The empirical target
       <strong>q̂<sub>N</sub></strong> is the fraction of the
-      <strong>N</strong> simulated trajectories that stayed safe throughout
-      the horizon. The predictor <strong>q<sub>ϕ</sub>(b,π)</strong> is
+      <strong>N</strong> simulated trajectories whose state-context pairs
+      stayed safe throughout the horizon. The predictor
+      <strong>q<sub>ϕ</sub>(b,π)</strong> is
       trained with binary cross-entropy against each rollout label
       <strong>y<sub>i</sub></strong>. The checker defines which outcomes
       count as violations; the learned model estimates their frequency. A
@@ -724,8 +787,8 @@ function inlineMath(expression: string) {
       than a label for one policy: it is the best safety probability over
       the admissible policy set. In a small known simulator, we can estimate
       it by evaluating candidate policies or by finite-horizon dynamic
-      programming over belief states. With learned dynamics, search only
-      gives an approximation. To limit the optimistic bias from selecting
+      programming over joint state-context beliefs. With learned dynamics,
+      search only gives an approximation. To limit the optimistic bias from selecting
       the best noisy estimate, choose a candidate using one batch of
       rollouts and evaluate it on fresh rollouts, or use a conservative
       lower confidence estimate. This gives us a concrete first training
@@ -741,8 +804,8 @@ function inlineMath(expression: string) {
       <strong>U<sub>ep</sub></strong>; it is an estimate derived from model
       diversity, not a separately observed ground-truth label. Randomness
       within each model’s transition distribution estimates aleatoric
-      uncertainty. The belief filter is updated from observations and
-      checked against known hidden states in simulation. On held-out
+      uncertainty. The joint belief filter is updated from observations
+      and checked against known states and contexts in simulation. On held-out
       rollouts, compare predicted safety probabilities with observed
       outcomes and test whether high ensemble disagreement actually
       corresponds to larger prediction errors. Novel contexts and
@@ -764,15 +827,31 @@ function inlineMath(expression: string) {
       <strong>Translating the math:</strong> Sample a trajectory
       <strong>τ</strong> from a replay distribution and train on three kinds
       of evidence: whether the dynamics were predicted correctly, whether
-      safety-relevant outcomes were recognized, and whether the model can
-      reason about alternatives to the actions actually taken. The
+      safety-relevant outcomes were recognized, and whether a learned model
+      can estimate outcomes under alternative actions. The
       <strong>λ</strong> values balance those terms. Replay can emphasize
       near misses, model failures, and unfamiliar contexts, but it must not
       turn every uncertain memory into a catastrophe or merely memorize
-      individual incidents. Neuroscience work on hippocampal replay and
-      predictive representations motivates replay as a way to update
-      relational structure from experience; it does not provide the external
-      safety labels or a guarantee that replay will reveal an unknown hazard.
+      individual incidents. The counterfactual term is a proposed objective
+      over a learned model, not a claim that biological replay computes exact
+      counterfactual outcomes.
+    </p>
+
+    <p>
+      Context-dependent-learning models offer a computational precedent for
+      letting inferred context uncertainty gate memory updating, rather than
+      updating every memory indiscriminately. Separately, hippocampal replay
+      has been associated with reconstruction of task-state sequences and
+      with task-state representations in orbitofrontal cortex. In one human
+      fMRI study, replay during rest reflected previously experienced
+      nonspatial task-state sequences; the broader review discusses its
+      relationship to later task-state representations. These findings
+      motivate replaying ambiguous, near-miss, and constraint-sensitive
+      trajectories. They do not establish that replay discovers unknown
+      hazards, computes exact counterfactual safety, or guarantees safe
+      behavior. See
+      <a href="https://doi.org/10.1126/science.aaw5181" target="_blank" rel="noreferrer">Schuck and Niv (2019)</a>
+      and <a href="https://doi.org/10.1146/annurev-neuro-092322-100402" target="_blank" rel="noreferrer">Heald, Wolpert, and Lengyel (2023)</a>.
     </p>
 
     <p>
@@ -818,8 +897,8 @@ function inlineMath(expression: string) {
       One way to write that approximation is:
     </p>
     <Equation
-      expression={String.raw`z_t=f_{\eta}(h_t),\qquad \hat q_{\psi}(z_t,\pi)\approx P_{\hat T_{\psi},\hat Z_{\psi},\pi}\!\left(s_{t:t+H}\subseteq\mathcal{S}_{\mathrm{safe}}\mid z_t\right),\qquad \pi\in\Pi_{\omega}`}
-      label="A learned representation of history feeds a learned dynamics model that estimates the probability of a safe trajectory for policies in a restricted policy family."
+      expression={String.raw`z_t=f_{\eta}(h_t),\qquad \hat q_{\psi}(z_t,\pi)\approx P_{\hat T_{\psi},\hat Z_{\psi},\pi}\!\left(\{(s_{t+k},c_{t+k})\}_{k=0}^{H}\subseteq\mathcal{X}_{\mathrm{safe}}\mid z_t\right),\qquad \pi\in\Pi_{\omega}`}
+      label="A learned representation of history feeds a learned dynamics model that estimates the probability of a safe state-context trajectory for policies in a restricted policy family."
     />
     <p class="math-translation">
       <strong>Translating the math:</strong> The encoder
@@ -827,8 +906,9 @@ function inlineMath(expression: string) {
       history <strong>h<sub>t</sub></strong> into
       <strong>z<sub>t</sub></strong>. The learned transition and observation
       models, <strong>T̂<sub>ψ</sub></strong> and
-      <strong>Ẑ<sub>ψ</sub></strong>, then estimate the chance that policy
-      <strong>π</strong> stays safe for <strong>H</strong> steps.
+      <strong>Ẑ<sub>ψ</sub></strong>, then estimate the chance that the
+      resulting state-context pairs stay inside
+      <strong>𝓧<sub>safe</sub></strong> for <strong>H</strong> steps.
       <strong>Π<sub>ω</sub></strong> is the policy family the planner can
       actually search. The estimate is therefore not the exact viability
       value from the earlier definition: it is an approximation, made using
@@ -1007,14 +1087,24 @@ function inlineMath(expression: string) {
       I would begin small, with a controlled environment where hazards can
       be delayed, actions can be hard to reverse, and the meaning of a safe
       action changes with context. After training, the environment would
-      shift. Then I would compare three agents given similar data and
-      computational budgets:
+      shift. Then I would compare:
     </p>
     <ul>
       <li>A reward-optimized model-based agent.</li>
       <li>A strong constrained or risk-sensitive planner.</li>
-      <li>An ABL agent with learned viability and model-uncertainty representations.</li>
+      <li>The same model with context inference but no learned viability representation.</li>
+      <li>An ABL agent with context inference, learned viability, and uncertainty-aware plan selection.</li>
+      <li>An oracle upper bound under the same externally specified safety constraints.</li>
     </ul>
+
+    <p>
+      Match training data, model capacity, and compute across the learned
+      agents. The oracle is not a deployable baseline: it has access to the
+      true context (and, in a simulator, the state and dynamics) to show how
+      much headroom remains under the same constraints. That separates gains
+      from context inference or viability learning from gains that come
+      simply from a larger model or extra information.
+    </p>
 
     <p>
       The measurements should include how often constraints are violated
@@ -1026,12 +1116,22 @@ function inlineMath(expression: string) {
     </p>
 
     <p>
-      The central ablation is straightforward: remove the viability
-      representation while keeping the rest of the model and controller
-      intact. If safety under distribution shift does not worsen, that
-      representation may not be doing the work we thought it was. And if
-      the advantage disappears against a strong constrained-planning
-      baseline, then the novelty claim needs to shrink.
+      I would then remove one proposed ingredient at a time:
+    </p>
+    <ul>
+      <li>Remove context inference.</li>
+      <li>Remove the learned viability representation.</li>
+      <li>Remove uncertainty-aware plan selection.</li>
+      <li>Remove replay.</li>
+      <li>Train with visible context labels, then compare with inference from hidden contexts.</li>
+    </ul>
+    <p>
+      If removing viability does not worsen safety under distribution shift,
+      that representation may not be doing the work we thought it was. If
+      context labels help but hidden-context inference does not, the agent
+      may depend on privileged task information. And if the full system
+      loses its advantage against a matched constrained-planning baseline,
+      the novelty claim needs to shrink.
     </p>
 
     <blockquote>
@@ -1117,6 +1217,24 @@ function inlineMath(expression: string) {
       </li>
       <li>
         <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9004662/" target="_blank" rel="noreferrer">Learning Structures: Predictive Representations, Replay, and Generalization</a>. Momennejad, 2020.
+      </li>
+      <li>
+        <a href="https://doi.org/10.1523/JNEUROSCI.0659-16.2016" target="_blank" rel="noreferrer">A Probability Distribution over Latent Causes, in the Orbitofrontal Cortex</a>. Chan, Niv, and Norman, 2016. <em>The Journal of Neuroscience</em> 36(30):7817–7828.
+      </li>
+      <li>
+        <a href="https://doi.org/10.1038/s41586-021-04129-3" target="_blank" rel="noreferrer">Contextual Inference Underlies the Learning of Sensorimotor Repertoires</a>. Heald, Lengyel, and Wolpert, 2021. <em>Nature</em> 600:489–493.
+      </li>
+      <li>
+        <a href="https://doi.org/10.1146/annurev-neuro-092322-100402" target="_blank" rel="noreferrer">The Computational and Neural Bases of Context-Dependent Learning</a>. Heald, Wolpert, and Lengyel, 2023. <em>Annual Review of Neuroscience</em> 46:233–258.
+      </li>
+      <li>
+        <a href="https://doi.org/10.1038/nature10439" target="_blank" rel="noreferrer">Theta-Paced Flickering Between Place-Cell Maps in the Hippocampus</a>. Jezek, Henriksen, Treves, Moser, and Moser, 2011. <em>Nature</em> 478:246–249.
+      </li>
+      <li>
+        <a href="https://doi.org/10.1126/science.aaw5181" target="_blank" rel="noreferrer">Sequential Replay of Nonspatial Task States in the Human Hippocampus</a>. Schuck and Niv, 2019. <em>Science</em> 364(6447):eaaw5181.
+      </li>
+      <li>
+        <a href="https://doi.org/10.1038/s41586-021-04329-x" target="_blank" rel="noreferrer">Cortical Preparatory Activity Indexes Learned Motor Memories</a>. Sun et al., 2022. <em>Nature</em> 602:274–279.
       </li>
       <li>
         <a href="https://arxiv.org/abs/2205.10330" target="_blank" rel="noreferrer">A Review of Safe Reinforcement Learning: Methods, Theory and Applications</a>. Gu and colleagues, 2022.

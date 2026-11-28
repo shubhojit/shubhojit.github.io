@@ -1,6 +1,15 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import Equation from "../../components/Equation.astro";
+import katex from "katex";
+
+function inlineMath(expression: string) {
+  return katex.renderToString(expression, {
+    displayMode: false,
+    output: "htmlAndMathml",
+    throwOnError: true,
+  });
+}
 ---
 
 <BaseLayout
@@ -58,12 +67,14 @@ import Equation from "../../components/Equation.astro";
     />
     <p class="math-translation">
       <strong>Translating the math:</strong> Before encoding
-      <strong>x<sub>t</sub></strong>, the model predicts it from the earlier
-      items <strong>x<sub>&lt;t</sub></strong>. A likely item costs fewer bits;
-      an unlikely one costs more. Add those costs and we get the ideal code
-      length in bits. This measures how well the model predicts this sequence
-      under its probability assignments, not how intelligent the model is in
-      every other sense.
+      <span set:html={inlineMath(String.raw`x_t`)} />, the model assigns it
+      a probability, <span set:html={inlineMath(String.raw`p(x_t\mid x_{<t})`)} />,
+      based on the earlier items <span set:html={inlineMath(String.raw`x_{<t}`)} />.
+      The more likely the item, the fewer bits it costs:
+      <span set:html={inlineMath(String.raw`-\log_2 p(x_t\mid x_{<t})`)} />.
+      Summing those costs gives <span set:html={inlineMath(String.raw`L(x_{1:n})`)} />,
+      the ideal code length for the sequence. This measures prediction under
+      this model, not intelligence in every other sense.
     </p>
 
     <p>
@@ -77,12 +88,15 @@ import Equation from "../../components/Equation.astro";
       label="Minimum Description Length accounts for both the description of a model and the data encoded using that model."
     />
     <p class="math-translation">
-      <strong>Translating the math:</strong> <strong>M</strong> is the
-      explanatory model. <strong>L(M)</strong> is the number of bits needed
-      to describe it, and <strong>L(X \mid M)</strong> is the cost of
-      encoding the observations once the decoder has that model. A complicated
-      model may fit the data well but cost a lot to describe. MDL asks whether
-      the improved fit is worth the extra description.
+      <strong>Translating the math:</strong>
+      <span set:html={inlineMath(String.raw`L_{\mathrm{total}}`)} /> is the
+      full code length. It adds <span set:html={inlineMath(String.raw`L(M)`)} />,
+      the bits needed to describe the model, to
+      <span set:html={inlineMath(String.raw`L(X\mid M)`)} />, the bits needed
+      to describe the observations once the decoder knows that model. A
+      complicated model may fit the data well but cost more to send. Minimum
+      Description Length asks whether the improved fit is worth that extra
+      description cost.
     </p>
 
     <p>
@@ -114,16 +128,16 @@ import Equation from "../../components/Equation.astro";
     />
     <p class="math-translation">
       <strong>Translating the math:</strong>
-      <strong>H(Y \mid R,Q)</strong> is the remaining uncertainty about the
-      answer after seeing the compressed representation and query.
-      <strong>H(Y \mid X,Q)</strong> is the remaining uncertainty if we had
-      kept the full input. Their difference,
-      <strong>Δ(R)</strong>, is the extra predictive uncertainty caused by
-      compression. For log loss, this equals
-      <strong>I(Y;X \mid R,Q)</strong>: answer-relevant information still in
-      <strong>X</strong> that the retained <strong>R</strong> no longer has.
-      This equality assumes the probabilities are evaluated under the true
-      data distribution.
+      <span set:html={inlineMath(String.raw`H(Y\mid R,Q)`)} /> is the
+      answer uncertainty given the compressed representation and query;
+      <span set:html={inlineMath(String.raw`H(Y\mid X,Q)`)} /> is the
+      uncertainty if we kept the full input. Their difference,
+      <span set:html={inlineMath(String.raw`\Delta(R)`)} />, is the extra
+      predictive uncertainty caused by compression. Under log loss and the
+      true data distribution, it equals
+      <span set:html={inlineMath(String.raw`I(Y;X\mid R,Q)`)} />: the
+      answer-relevant information still in <strong>X</strong> that
+      <strong>R</strong> no longer carries.
     </p>
 
     <h2>What compression cannot recover</h2>
@@ -137,11 +151,12 @@ import Equation from "../../components/Equation.astro";
       label="Two inputs collide under the encoder even though the same future query requires different answers."
     />
     <p class="math-translation">
-      <strong>Translating the math:</strong> The encoder <strong>f</strong>
-      maps both inputs to the same stored representation. For the same query
-      <strong>q</strong>, however, the correct answers differ. This is
-      exactly the case where the compression has erased a distinction that
-      matters to that query.
+      <strong>Translating the math:</strong>
+      <span set:html={inlineMath(String.raw`f(x_1)=f(x_2)`)} /> says the
+      encoder maps both inputs to the same stored representation.
+      But <span set:html={inlineMath(String.raw`Y_q(x_1)\neq Y_q(x_2)`)} />
+      says the same query <strong>q</strong> requires different answers.
+      The representation has erased a distinction that matters to that query.
     </p>
 
     <p>
@@ -156,12 +171,14 @@ import Equation from "../../components/Equation.astro";
       label="For any deterministic decoder, at least one of two colliding inputs with different query answers must be answered incorrectly."
     />
     <p class="math-translation">
-      <strong>Translating the math:</strong> No matter how clever
-      <strong>g</strong> is, it gets the same pair
-      <strong>(f(x),q)</strong> for both inputs. Since the required answers
-      differ, it cannot return both correctly. The claim is about exact,
-      deterministic decoding with no other evidence available; adding
-      external information or retained memory changes what the decoder sees.
+      <strong>Translating the math:</strong> For every decoder
+      <span set:html={inlineMath(String.raw`g`)} />, at least one of
+      <span set:html={inlineMath(String.raw`g(f(x_1),q)\neq Y_q(x_1)`)} />
+      or <span set:html={inlineMath(String.raw`g(f(x_2),q)\neq Y_q(x_2)`)} />
+      must be true. The decoder receives the same representation and query
+      in both cases, so it must give the same answer even though the correct
+      answers differ. This assumes a deterministic decoder with no other
+      evidence; retained memory or outside information would change what it sees.
     </p>
 
     <p>
@@ -226,19 +243,24 @@ import Equation from "../../components/Equation.astro";
       discounted future occupancy:
     </p>
     <Equation
-      expression={String.raw`M^\pi(s,s')=\mathbb{E}_{\pi}\!\left[\sum_{k=0}^{\infty}\gamma^k\mathbf{1}\{s_{t+k}=s'\}\mid s_t=s\right],\qquad M^\pi=(I-\gamma P^\pi)^{-1}`}
+      expression={String.raw`\begin{aligned}M^\pi(s,s')&=\mathbb{E}_{\pi}\!\left[\sum_{k=0}^{\infty}\gamma^k\mathbf{1}\{s_{t+k}=s'\}\mid s_t=s\right],\\ M^\pi&=(I-\gamma P^\pi)^{-1}\end{aligned}`}
       label="Under a fixed policy, the successor representation gives discounted future state occupancy and, for a finite Markov chain with gamma below one, equals the resolvent of its transition matrix."
     />
     <p class="math-translation">
-      <strong>Translating the math:</strong> Starting at state
-      <strong>s</strong> and following policy <strong>π</strong>, count
-      future visits to each state <strong>s′</strong>, with distant visits
-      discounted by <strong>γ</strong>. In a finite Markov chain, those
-      expected counts form the matrix
-      <strong>M<sup>π</sup> = (I − γP<sup>π</sup>)<sup>−1</sup></strong>.
-      This inverse exists when <strong>γ &lt; 1</strong>. The map depends
-      on the policy and transition structure; it is not a catalogue of
-      every possible future.
+      <strong>Translating the math:</strong>
+      <span set:html={inlineMath(String.raw`M^\pi(s,s')`)} /> is the
+      expected discounted number of visits to state <strong>s′</strong>
+      when starting at <strong>s</strong> and following policy
+      <strong>π</strong>. The indicator
+      <span set:html={inlineMath(String.raw`\mathbf{1}\{s_{t+k}=s'\}`)} />
+      contributes one when the system is at <strong>s′</strong> after
+      <strong>k</strong> steps, and zero otherwise. The factor
+      <span set:html={inlineMath(String.raw`\gamma^k`)} /> discounts visits
+      farther in the future. For a finite Markov environment, the matrix of
+      these counts is <span set:html={inlineMath(String.raw`(I-\gamma P^\pi)^{-1}`)} />,
+      where <strong>P<sup>π</sup></strong> is the transition matrix under
+      policy <strong>π</strong>. This map depends on the policy and
+      environment; it is not a catalogue of every possible future.
     </p>
 
     <p>
@@ -250,13 +272,14 @@ import Equation from "../../components/Equation.astro";
       label="For state-based rewards, the policy value vector is the successor representation multiplied by the reward vector."
     />
     <p class="math-translation">
-      <strong>Translating the math:</strong> <strong>r</strong> assigns a
-      reward to each state. Multiplying it by the expected future-occupancy
-      map gives the expected discounted value of starting in each state.
-      If the reward changes while the transition structure and policy remain
-      suitable, the values can be recomputed by changing <strong>r</strong>
-      without relearning <strong>M<sup>π</sup></strong>. If the policy or
-      dynamics change substantially, the map may need to be updated too.
+      <strong>Translating the math:</strong>
+      <span set:html={inlineMath(String.raw`V^\pi=M^\pi r`)} /> says to
+      multiply the expected future-visit map
+      <span set:html={inlineMath(String.raw`M^\pi`)} /> by the reward vector
+      <strong>r</strong>. The result <strong>V<sup>π</sup></strong> gives
+      the expected discounted value of each starting state. If only the
+      rewards change, we can recalculate the values without rebuilding the
+      map. If the policy or environment changes, the map may need updating too.
     </p>
 
     <p>
@@ -291,12 +314,15 @@ import Equation from "../../components/Equation.astro";
       label="Expected task-relevant information lost by the representation, averaged over a specified distribution of future tasks."
     />
     <p class="math-translation">
-      <strong>Translating the math:</strong> For each possible task
-      <strong>T</strong>, measure how much answer-relevant information was
-      discarded, then average those losses according to
-      <strong>p(T)</strong>. This is only as meaningful as the task
-      distribution. A system cannot anticipate every imaginable question by
-      writing down an expectation over tasks nobody has specified.
+      <strong>Translating the math:</strong>
+      <span set:html={inlineMath(String.raw`D_{\mathrm{future}}(R)`)} />
+      is the expected information loss for representation <strong>R</strong>.
+      For each task <strong>T</strong>, measure the information the input
+      retains about answer <strong>Y<sub>T</sub></strong> but the
+      representation lacks, <span set:html={inlineMath(String.raw`I(Y_T;X\mid R,T)`)} />,
+      then average it using the task probabilities <strong>p(T)</strong>.
+      The result depends on that assumed distribution; it cannot account
+      for questions the distribution leaves out.
     </p>
 
     <h2>Compression has a budget, anticipation has a prior</h2>
@@ -310,14 +336,15 @@ import Equation from "../../components/Equation.astro";
     />
     <p class="math-translation">
       <strong>Translating the math:</strong> Choose the encoder
-      <strong>p(r \mid x)</strong>, which turns input <strong>X</strong>
-      into representation <strong>R</strong>, to minimize the information
-      lost on future tasks. The budget limits the average cost
-      <strong>c(X,R)</strong> across inputs and representations, not
-      necessarily every individual example. Cost might mean stored bytes,
-      retained patches, or computation; those are not interchangeable, so
-      an experiment must choose and measure one. If every example must obey
-      a hard limit, the constraint should instead be stated per example.
+      <span set:html={inlineMath(String.raw`p(r\mid x)`)} />, which maps
+      input <strong>X</strong> to representation <strong>R</strong>, to
+      minimize the expected future-task loss
+      <span set:html={inlineMath(String.raw`\mathbb{E}_{T\sim p(T)}[I(Y_T;X\mid R,T)]`)} />.
+      Its average cost <span set:html={inlineMath(String.raw`c(X,R)`)} />
+      must stay within budget <strong>B</strong>. This is an average
+      constraint, not a guarantee that every example stays under budget.
+      Cost could mean bytes, retained patches, or computation, so an
+      experiment needs to specify what it measures.
     </p>
 
     <h2>The marginal value of one more detail</h2>
@@ -330,18 +357,21 @@ import Equation from "../../components/Equation.astro";
       reduction in expected future-task information loss:
     </p>
     <Equation
-      expression={String.raw`\mathrm{MV}(W\mid R)=D_{\mathrm{future}}(R)-D_{\mathrm{future}}(R,W)=\mathbb{E}_{T\sim p(T)}\!\left[I(Y_T;W\mid R,T)\right],\qquad \mathrm{density}(W\mid R)=\frac{\mathrm{MV}(W\mid R)}{c(W)}`}
+      expression={String.raw`\begin{aligned}\mathrm{MV}(W\mid R)&=D_{\mathrm{future}}(R)-D_{\mathrm{future}}(R,W)\\ &=\mathbb{E}_{T\sim p(T)}\!\left[I(Y_T;W\mid R,T)\right],\\ \mathrm{density}(W\mid R)&=\frac{\mathrm{MV}(W\mid R)}{c(W)}\end{aligned}`}
       label="Marginal value of retaining detail W is the expected reduction in task-relevant information loss, optionally divided by its storage or processing cost."
     />
     <p class="math-translation">
-      <strong>Translating the math:</strong> Compare the future-task loss
-      before and after adding <strong>W</strong>. Under log loss, that
-      reduction is the information <strong>W</strong> contributes about
-      future answers after accounting for what <strong>R</strong> already
-      contains. Divide by <strong>c(W)</strong> to get a value-per-cost
-      score. This score depends on the task distribution and the current
-      representation; it is not an intrinsic measure of a patch's
-      importance.
+      <strong>Translating the math:</strong>
+      <span set:html={inlineMath(String.raw`\mathrm{MV}(W\mid R)`)} />
+      is the drop in future-task loss when candidate detail
+      <strong>W</strong> is added to the current representation
+      <strong>R</strong>. Under log loss, that drop equals the detail's
+      added information about future answers,
+      <span set:html={inlineMath(String.raw`\mathbb{E}_{T\sim p(T)}[I(Y_T;W\mid R,T)]`)} />.
+      The density <span set:html={inlineMath(String.raw`\mathrm{MV}(W\mid R)/c(W)`)} />
+      divides that value by the detail's cost. It depends on the assumed
+      future tasks and on what is already stored; it is not an intrinsic
+      measure of a patch's importance.
     </p>
 
     <p>
@@ -373,13 +403,17 @@ import Equation from "../../components/Equation.astro";
       label="With the representation generated from X, compression regret equals the query-relevant information available in X minus the information retained in R."
     />
     <p class="math-translation">
-      <strong>Translating the math:</strong> Given the query, the original
-      input contains some information about the answer. The representation
-      retains some of it. The difference is what compression lost. Since
-      <strong>I(Y;X \mid Q)</strong> is fixed for the data distribution,
-      minimizing the loss is equivalent to maximizing the information
-      <strong>R</strong> keeps about answers, given the query. This is the
-      same basic tradeoff that makes the Information Bottleneck relevant.
+      <strong>Translating the math:</strong>
+      <span set:html={inlineMath(String.raw`I(Y;X\mid R,Q)`)} /> is the
+      answer-relevant information lost by compression. The identity says
+      this equals <span set:html={inlineMath(String.raw`I(Y;X\mid Q)`)} />,
+      the information the full input has given the query, minus
+      <span set:html={inlineMath(String.raw`I(Y;R\mid Q)`)} />, the part
+      retained in the representation. Since the full input's information
+      is fixed, reducing the loss means preserving more answer-relevant
+      information. This is the basic tradeoff behind the Information
+      Bottleneck. It assumes <strong>R</strong> is produced from
+      <strong>X</strong>, not given separate information about the answer.
     </p>
 
     <p>
@@ -434,26 +468,31 @@ import Equation from "../../components/Equation.astro";
       Later, the actual query can guide retrieval. Let <strong>𝓗</strong>
       denote what the system has learned from previous interactions, and
       <strong>Q<sub>T</sub></strong> the query associated with future task
-      <strong>T</strong>. One proposed joint objective is:
+      <strong>T</strong>. The encoder makes a compact summary, a memory rule
+      selects evidence, and a retriever uses the later query to find useful
+      evidence. One proposed joint objective is:
     </p>
     <Equation
-      expression={String.raw`\begin{aligned}\min_{f,m,\rho,g,\theta}\quad & \mathbb{E}_{X,\mathcal{H}}\mathbb{E}_{T\sim p_\theta(T\mid X,\mathcal{H})}\!\left[\ell\!\left(g\!\left(f(X),\rho(m(X,\mathcal{H}),Q_T),Q_T\right),Y_T\right)\right] \\ \text{subject to}\quad & \mathbb{E}\!\left[C_{\mathrm{representation}}+C_{\mathrm{storage}}+C_{\mathrm{retrieval}}\right]\leq B.\end{aligned}`}
+      expression={String.raw`\begin{aligned}Z &= f(X), & M &= m(X,\mathcal{H}),\\ A &= \rho(M,Q_T), & \hat{Y}_T &= g(Z,A,Q_T),\\ \min_{f,m,\rho,g,\theta}\quad & \mathbb{E}_{X,\mathcal{H},\,T\sim p_\theta(T\mid X,\mathcal{H})}\!\left[\ell(\hat{Y}_T,Y_T)\right],\\ \text{subject to}\quad & \mathbb{E}\!\left[C_{\mathrm{representation}}+C_{\mathrm{storage}}+C_{\mathrm{retrieval}}\right]\leq B.\end{aligned}`}
       label="A proposed adaptive-memory objective minimizes future-task prediction loss under a budget, learning a task prior from observations and interaction history while storing and retrieving selected evidence."
     />
     <p class="math-translation">
-      <strong>Translating the math:</strong> The encoder
-      <strong>f</strong> makes a compact summary from input
-      <strong>X</strong>. The memory rule <strong>m</strong> chooses
-      evidence to retain using <strong>X</strong> and past interaction
-      history <strong>𝓗</strong>. The learned prior
-      <strong>p<sub>θ</sub>(T \mid X,𝓗)</strong> estimates which future
-      tasks may arise. Once the actual query <strong>Q<sub>T</sub></strong>
-      arrives, <strong>ρ</strong> retrieves evidence from memory, and
-      <strong>g</strong> produces the answer scored by loss
-      <strong>ℓ</strong>. The expected total cost must fit budget
-      <strong>B</strong>. This is a research scaffold: its usefulness
-      depends on how the task prior is learned, how the memory is selected,
-      and whether the cost terms can be measured fairly.
+      <strong>Translating the math:</strong>
+      <span set:html={inlineMath(String.raw`Z=f(X)`)} /> is the compact
+      summary of input <strong>X</strong>, while
+      <span set:html={inlineMath(String.raw`M=m(X,\mathcal{H})`)} /> is
+      evidence selected using the input and interaction history
+      <strong>𝓗</strong>. Once query <strong>Q<sub>T</sub></strong> arrives,
+      <span set:html={inlineMath(String.raw`A=\rho(M,Q_T)`)} /> retrieves
+      evidence from memory, and
+      <span set:html={inlineMath(String.raw`\hat{Y}_T=g(Z,A,Q_T)`)} />
+      produces the answer. The objective minimizes expected answer loss
+      <span set:html={inlineMath(String.raw`\ell(\hat{Y}_T,Y_T)`)} /> over
+      tasks sampled from the learned prior
+      <span set:html={inlineMath(String.raw`p_\theta(T\mid X,\mathcal{H})`)} />.
+      The average representation, storage, and retrieval costs must fit
+      budget <strong>B</strong>. This is a research scaffold: its value
+      depends on how that prior is learned and how the costs are measured.
     </p>
 
     <p>
@@ -480,17 +519,20 @@ import Equation from "../../components/Equation.astro";
       distributions and protect against the worst one:
     </p>
     <Equation
-      expression={String.raw`\min_{p(r\mid x):\,\mathbb{E}_{X\sim p(x),\,R\sim p(r\mid X)}[c(X,R)]\leq B}\ \max_{p\in\mathcal{P}}\ \mathbb{E}_{T\sim p}\!\left[I(Y_T;X\mid R,T)\right]`}
+      expression={String.raw`\begin{aligned}\min_{p(r\mid x)}\quad & \max_{p\in\mathcal{P}}\ \mathbb{E}_{T\sim p}\!\left[I(Y_T;X\mid R,T)\right]\\ \text{subject to}\quad & \mathbb{E}_{X\sim p(x),\,R\sim p(r\mid X)}[c(X,R)]\leq B\end{aligned}`}
       label="A robust formulation chooses an encoder under an expected representation-cost budget and minimizes worst-case future-task information loss over a declared family of task distributions."
     />
     <p class="math-translation">
-      <strong>Translating the math:</strong> Choose an encoder whose
-      average representation cost fits budget <strong>B</strong>, then
-      judge its information loss against the most damaging task distribution
-      in the family <strong>𝒫</strong>. This can protect against some
-      shifts, but it does not solve arbitrary unknown futures. The choice of
-      <strong>𝒫</strong> is a substantive assumption, not a detail the
-      equation can decide for us.
+      <strong>Translating the math:</strong> Choose an encoder
+      <span set:html={inlineMath(String.raw`p(r\mid x)`)} /> whose expected
+      cost <span set:html={inlineMath(String.raw`\mathbb{E}[c(X,R)]`)} />
+      fits budget <strong>B</strong>. Among task distributions
+      <span set:html={inlineMath(String.raw`p\in\mathcal{P}`)} />, minimize
+      the worst expected information loss
+      <span set:html={inlineMath(String.raw`\mathbb{E}_{T\sim p}[I(Y_T;X\mid R,T)]`)} />.
+      This guards against shifts represented in <strong>𝒫</strong>, not
+      every possible future. Choosing that family is a substantive
+      assumption; the equation cannot choose it for us.
     </p>
 
     <p>
@@ -502,18 +544,21 @@ import Equation from "../../components/Equation.astro";
       For a finite experiment, these views could become:
     </p>
     <Equation
-      expression={String.raw`\mathcal{P}=\left\{p(t):p(t)=\sum_k w_kp_k(t),\;w\in\mathcal{W}\right\}`}
+      expression={String.raw`\mathcal{P}=\left\{p(t):p(t)=\sum_k w_kp_k(t),\;w\in\mathcal{W},\;w_k\geq 0,\;\sum_k w_k=1\right\}`}
       label="A possible task-prior family is a mixture of plausible historical distributions, with mixture weights restricted to a calibrated uncertainty region."
     />
     <p class="math-translation">
-      <strong>Translating the math:</strong> <strong>p<sub>k</sub></strong>
-      is one plausible task distribution, and <strong>w<sub>k</sub></strong>
-      gives its weight. The allowed weights can come from bootstrap
-      resampling, validation-set counts, or a calibrated Bayesian posterior.
-      This does not make <strong>𝒫</strong> objective or complete. It makes
-      the assumptions visible. Results should be reported not only for the
-      worst member of <strong>𝒫</strong>, but also across each plausible
-      distribution and on tasks deliberately left outside it.
+      <strong>Translating the math:</strong> Each
+      <span set:html={inlineMath(String.raw`p_k(t)`)} /> is one plausible
+      distribution over tasks. A candidate distribution
+      <span set:html={inlineMath(String.raw`p(t)`)} /> mixes them using
+      weights <span set:html={inlineMath(String.raw`w_k`)} />. The weights
+      must be nonnegative and sum to one; the set
+      <span set:html={inlineMath(String.raw`\mathcal{W}`)} /> restricts
+      which mixtures are allowed. It might be estimated using resampling
+      or held-out data. This does not make the family objective or complete;
+      it makes the assumptions visible. Test across its members and on
+      tasks deliberately left outside it.
     </p>
 
     <p>
@@ -539,13 +584,16 @@ import Equation from "../../components/Equation.astro";
       label="Expected decision value lost when a decision-maker receives the compressed representation rather than the full input."
     />
     <p class="math-translation">
-      <strong>Translating the math:</strong> For each case, compare the
-      highest expected utility available to a decision-maker who sees
-      <strong>X</strong> with the highest expected utility available to one
-      who sees only <strong>R</strong> and the query. Average that gap over
-      cases. The utility function <strong>u</strong> must be justified for
-      the application; mutual information alone cannot tell us which outcomes
-      people ought to value.
+      <strong>Translating the math:</strong>
+      <span set:html={inlineMath(String.raw`\Delta_U(R)`)} /> compares two
+      best-case decisions. With full input <strong>X</strong>, choose the
+      action <strong>a</strong> with the highest expected utility
+      <span set:html={inlineMath(String.raw`\mathbb{E}[u(a,Y)\mid X,Q]`)} />;
+      then compare it with the best action using only representation
+      <strong>R</strong> and query <strong>Q</strong>. The average gap is
+      decision value lost through compression. The utility function
+      <strong>u</strong> defines what counts as a good outcome, so it must
+      be justified for the application.
     </p>
 
     <p>
@@ -568,13 +616,16 @@ import Equation from "../../components/Equation.astro";
       label="A system can combine a compact representation Z with retained memory M, retrieving query-relevant evidence through rho after query Q arrives."
     />
     <p class="math-translation">
-      <strong>Translating the math:</strong> <strong>Z</strong> is the
-      compact summary, <strong>M</strong> is selected evidence kept in
-      memory, and <strong>A = ρ(M,Q)</strong> is the evidence retrieved
-      after query <strong>Q</strong> arrives. The answer rule
-      <strong>g</strong> uses the summary, retrieved evidence, and query.
-      Memory still has a cost, and retrieval can fail; this architecture
-      moves the compression decision rather than making it disappear.
+      <strong>Translating the math:</strong>
+      <span set:html={inlineMath(String.raw`R=(Z,M)`)} /> means the
+      representation contains both a compact summary <strong>Z</strong>
+      and retained evidence <strong>M</strong>. For query <strong>Q</strong>,
+      <span set:html={inlineMath(String.raw`A=\rho(M,Q)`)} /> is the
+      evidence the retriever selects. The answer
+      <span set:html={inlineMath(String.raw`\hat{Y}=g(Z,A,Q)`)} /> uses
+      the summary, retrieved evidence, and query together. Retrieval can
+      recover some details, but storage and retrieval still cost resources
+      and retrieval can fail.
     </p>
 
     <p>
@@ -587,13 +638,16 @@ import Equation from "../../components/Equation.astro";
     />
     <p class="math-translation">
       <strong>Translating the math:</strong>
-      <strong>C<sub>representation</sub></strong> is the cost of encoding the
-      summary, <strong>C<sub>storage</sub></strong> is the cost of retaining
-      evidence, and <strong>C<sub>retrieval</sub></strong> is the cost of
-      finding and processing evidence for a query. A stored patch, for
-      example, may be cheap to encode but expensive to index or revisit.
-      Latency, memory bytes, and compute should be reported separately when
-      they cannot be converted to one reliable unit.
+      <span set:html={inlineMath(String.raw`C_{\mathrm{total}}`)} /> adds
+      the cost of representing the summary
+      <span set:html={inlineMath(String.raw`C_{\mathrm{representation}}`)} />,
+      storing evidence
+      <span set:html={inlineMath(String.raw`C_{\mathrm{storage}}`)} />,
+      and retrieving it
+      <span set:html={inlineMath(String.raw`C_{\mathrm{retrieval}}`)} />.
+      A patch might be cheap to store but expensive to index or retrieve.
+      If these costs use different units, report storage, latency, and
+      computation separately rather than adding unlike quantities.
     </p>
 
     <p>
@@ -627,20 +681,21 @@ import Equation from "../../components/Equation.astro";
       for the extra computation:
     </p>
     <Equation
-      expression={String.raw`A^*(Z,Q)=\arg\max_{A\subseteq M}\left[\widehat{\mathrm{MV}}(A\mid Z,Q)-\lambda c(A)\right],\qquad \text{retrieve if }\widehat{\mathrm{MV}}(A^*\mid Z,Q)>\lambda c(A^*)`}
+      expression={String.raw`\begin{aligned}A^*(Z,Q)&=\arg\max_{A\subseteq M}\left[\widehat{\mathrm{MV}}(A\mid Z,Q)-\lambda c(A)\right],\\ \text{retrieve if}\quad &\widehat{\mathrm{MV}}(A^*\mid Z,Q)>\lambda c(A^*)\end{aligned}`}
       label="Choose the retained evidence with the highest estimated query-specific value after subtracting retrieval cost, and retrieve only when estimated benefit exceeds cost."
     />
     <p class="math-translation">
-      <strong>Translating the math:</strong> For the current summary
+      <strong>Translating the math:</strong> For current summary
       <strong>Z</strong> and query <strong>Q</strong>, consider candidate
-      evidence sets <strong>A</strong> from memory <strong>M</strong>.
-      <strong>MV-hat</strong> estimates how much each set could reduce
-      answer loss, and <strong>c(A)</strong> is its retrieval cost.
-      <strong>λ</strong> converts that cost into the same units as the
-      estimated benefit. Retrieve only when the expected gain is worth the
-      cost. In practice, the estimate must be learned and calibrated on
-      held-out query-outcome pairs; the equation cannot reveal evidence that
-      was never retained.
+      evidence sets <span set:html={inlineMath(String.raw`A\subseteq M`)} />.
+      The estimate <span set:html={inlineMath(String.raw`\widehat{\mathrm{MV}}(A\mid Z,Q)`)} />
+      is how much a set is expected to reduce answer loss; subtract its
+      retrieval cost <span set:html={inlineMath(String.raw`\lambda c(A)`)} />
+      and choose the set <span set:html={inlineMath(String.raw`A^*`)} /> with
+      the largest net benefit. Retrieve only when
+      <span set:html={inlineMath(String.raw`\widehat{\mathrm{MV}}(A^*\mid Z,Q)>\lambda c(A^*)`)} />.
+      The estimate needs calibration on held-out queries and outcomes; no
+      retrieval rule can recover evidence that was never kept.
     </p>
 
     <p>
